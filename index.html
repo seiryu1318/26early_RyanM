@@ -3263,6 +3263,7 @@
       finalWait: { label: '최종 충원번호', type: 'rank' },
     });
     const RESULT_KEYS = Object.freeze(Object.keys(RESULT_DEFINITIONS));
+    const WAIT_RANK_MAX_LENGTH = 40;
     const FILTER_KEYS = Object.freeze([
       'university', 'name', 'admissionName', 'recruitmentUnit', 'universityType',
       'enrollment', 'classNo', 'admissionType', 'includeCampuses',
@@ -5515,7 +5516,6 @@
         values[key] = String(raw.values && raw.values[key] || '');
         baseValues[key] = String(raw.baseValues && raw.baseValues[key] || '');
       });
-      if (!/^\d{0,6}$/.test(values.firstWait) || !/^\d{0,6}$/.test(values.finalWait)) return null;
       if (![...RESULT_DEFINITIONS.stage1.options, '일괄합산'].includes(values.stage1)
         || !RESULT_DEFINITIONS.finalResult.options.includes(values.finalResult)
         || !RESULT_DEFINITIONS.failureReason.options.includes(values.failureReason)) return null;
@@ -5957,24 +5957,25 @@
         } else {
           control = document.createElement('input');
           control.type = 'text';
-          control.inputMode = 'numeric';
           control.autocomplete = 'off';
-          control.maxLength = 6;
+          control.enterKeyHint = 'done';
+          control.maxLength = WAIT_RANK_MAX_LENGTH;
           control.placeholder = '클릭 후 입력';
           control.value = values[key] || '';
           control.addEventListener('input', event => {
             event.stopPropagation();
-            const sanitized = control.value.replace(/\D/g, '').slice(0, 6);
-            if (control.value !== sanitized) control.value = sanitized;
-            setDraftValue(record.id, key, sanitized);
-            control.classList.toggle('is-filled', Boolean(sanitized));
-            syncResultFieldFilledState(field, Boolean(sanitized));
+            setDraftValue(record.id, key, control.value);
+            control.classList.toggle('is-filled', Boolean(control.value));
+            syncResultFieldFilledState(field, Boolean(control.value));
           });
           control.addEventListener('change', event => { event.stopPropagation(); saveInlineResult(record.id); });
           control.addEventListener('blur', () => saveInlineResult(record.id));
           control.addEventListener('keydown', event => {
             event.stopPropagation();
-            if (event.key === 'Enter') { event.preventDefault(); control.blur(); }
+            if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) {
+              event.preventDefault();
+              control.blur();
+            }
           });
         }
         control.className = 'inline-result-control' + (definition.type === 'checkbox' ? ' inline-result-checkbox' : '') +
@@ -6332,8 +6333,7 @@
 
     async function saveInlineResult(recordId) {
       if (state.saving.has(recordId)) return;
-      // Rank input is committed on change/blur. Another row's completed save
-      // must not submit the number halfway through typing it.
+      // Keep an in-progress rank edit local until the user leaves the field.
       if (isEditingRank(recordId)) return;
       // A single browser can otherwise launch many Apps Script executions at
       // once. Every save is durable in state.drafts/localStorage; two active
@@ -6345,14 +6345,6 @@
       if (!draft.mutationId) draft.mutationId = createMutationId();
       clearDraftRetry(recordId);
       const values = { ...draft.values };
-      if (!/^\d{0,6}$/.test(values.firstWait) || !/^\d{0,6}$/.test(values.finalWait)) {
-        state.drafts.delete(recordId);
-        clearDraftRetry(recordId, true);
-        persistPendingDrafts();
-        renderResults();
-        toast('충원번호는 숫자만 입력해 주세요.', 'error');
-        return;
-      }
       state.drafts.delete(recordId);
       state.inFlightDrafts.set(recordId, draft);
       state.saving.add(recordId);

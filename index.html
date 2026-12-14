@@ -865,12 +865,30 @@
     .summary-legend { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 7px; color: #705663; font-size: 11px; font-weight: 700; }
     .summary-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
     .summary-swatch { width: 12px; height: 6px; border-radius: 2px; }
-    .summary-enrolled { background: #bc3576; }
+    .summary-enrolled, .summary-accepted { background: #bc3576; }
+    .summary-reserve { background: #df855e; }
+    .summary-rate-pair {
+      --cohort-width: 32px;
+      --summary-columns: calc(var(--summary-label-width) - var(--cohort-width)) minmax(0, 1fr) var(--summary-value-width);
+      display: grid;
+      grid-template-columns: var(--cohort-width) minmax(0, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+    }
+    .summary-rate-cohort {
+      grid-row: 1;
+      align-self: center;
+      color: #805766;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .summary-rate-pair .summary-chart-row { grid-column: 2; }
+    .summary-rate-pair + .summary-rate-pair { margin-top: 6px; }
     .summary-graduates { background: #9b7a91; }
     .summary-other { background: #a5a0a8; }
     .summary-stage1-fill { background: #725066; }
     .summary-charts {
-      --summary-label-width: 62px;
+      --summary-label-width: 82px;
       --summary-value-width: 58px;
       --summary-column-gap: 9px;
       --summary-panel-gap: 26px;
@@ -925,15 +943,20 @@
       }
       body.pc-edition .summary-chart {
         display: grid;
-        grid-template-rows: max-content repeat(4, var(--summary-row-height)) max-content;
+        grid-template-rows: max-content repeat(5, var(--summary-row-height)) max-content;
       }
       body.pc-edition .summary-chart:not(.summary-rate-chart) {
         --summary-columns: var(--summary-label-width) minmax(0, 1fr) var(--summary-value-width) var(--summary-cohort-width);
       }
       body.pc-edition .summary-chart .summary-chart-row { min-height: 0; }
       body.pc-edition .summary-chart-detail { grid-column: 4; width: auto; padding-bottom: 0; }
-      body.pc-edition .summary-rate-chart .summary-chart-row + .summary-chart-row { grid-row: 5; }
-      body.pc-edition .summary-rate-chart .summary-chart-axis { grid-row: 6; }
+      /* Separate the two cohort pairs while keeping both axes level. */
+      body.pc-edition .summary-rate-chart {
+        grid-template-rows: max-content calc(2 * var(--summary-row-height)) calc(3 * var(--summary-row-height)) max-content;
+      }
+      body.pc-edition .summary-rate-chart .summary-rate-pair + .summary-rate-pair {
+        margin-top: var(--summary-row-height);
+      }
     }
     .results-actions { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }
     body.pc-edition .results-bar { position: relative; }
@@ -965,7 +988,7 @@
     body.mobile-edition .summary-toolbar-title { display: none; }
     body.mobile-edition .summary-legend { width: 100%; justify-content: center; margin-left: 0; }
     body.mobile-edition .summary-charts {
-      --summary-label-width: 59px;
+      --summary-label-width: 78px;
       --summary-value-width: 53px;
       --summary-column-gap: 7px;
       row-gap: 14px;
@@ -2612,20 +2635,30 @@
             </div>
           </div>
           <div id="overallStatsCharts" class="summary-charts">
-            <div class="summary-chart" role="group" aria-label="합격 건수 막대그래프">
-              <h3 class="summary-chart-title">합격 건수</h3>
+            <div class="summary-chart" role="group" aria-label="합격·예비 건수 막대그래프">
+              <h3 class="summary-chart-title">합격·예비 건수</h3>
               <div class="summary-chart-row"><span class="summary-chart-label">총 합격</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryTotalEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="overallSummaryTotalGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="overallSummaryTotalOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="overallSummaryTotalAccepted">—</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="overallSummaryTotalEnrolled">—</strong></span><span>졸업 <strong id="overallSummaryTotalGraduates">—</strong></span><span class="summary-other-count" id="overallSummaryTotalOtherDetail" hidden>기타 <strong id="overallSummaryTotalOther">—</strong></span></span></div>
               <div class="summary-chart-row"><span class="summary-chart-label">1단계 합격</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryStage1EnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="overallSummaryStage1GraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="overallSummaryStage1OtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="overallSummaryStage1Passed">—</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="overallSummaryStage1Enrolled">—</strong></span><span>졸업 <strong id="overallSummaryStage1Graduates">—</strong></span><span class="summary-other-count" id="overallSummaryStage1OtherDetail" hidden>기타 <strong id="overallSummaryStage1Other">—</strong></span></span></div>
               <div class="summary-chart-row"><span class="summary-chart-label">최초합격</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryInitialEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="overallSummaryInitialGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="overallSummaryInitialOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="overallSummaryInitialTotal">—</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="overallSummaryInitialEnrolled">—</strong></span><span>졸업 <strong id="overallSummaryInitialGraduates">—</strong></span><span class="summary-other-count" id="overallSummaryInitialOtherDetail" hidden>기타 <strong id="overallSummaryInitialOther">—</strong></span></span></div>
               <div class="summary-chart-row"><span class="summary-chart-label">충원합격</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryWaitlistEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="overallSummaryWaitlistGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="overallSummaryWaitlistOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="overallSummaryWaitlistTotal">—</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="overallSummaryWaitlistEnrolled">—</strong></span><span>졸업 <strong id="overallSummaryWaitlistGraduates">—</strong></span><span class="summary-other-count" id="overallSummaryWaitlistOtherDetail" hidden>기타 <strong id="overallSummaryWaitlistOther">—</strong></span></span></div>
+              <div class="summary-chart-row"><span class="summary-chart-label">예비</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryReserveEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="overallSummaryReserveGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="overallSummaryReserveOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="overallSummaryReserveTotal">—</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="overallSummaryReserveEnrolled">—</strong></span><span>졸업 <strong id="overallSummaryReserveGraduates">—</strong></span><span class="summary-other-count" id="overallSummaryReserveOtherDetail" hidden>기타 <strong id="overallSummaryReserveOther">—</strong></span></span></div>
               <div class="summary-chart-axis" aria-label="건수 눈금"><span class="summary-chart-ticks"><span>0</span><span id="overallSummaryCountMidpoint">—</span><span id="overallSummaryCountMaximum">—</span></span></div>
               <div class="summary-legend" aria-label="범례"><span><i class="summary-swatch summary-enrolled" aria-hidden="true"></i>재학</span><span><i class="summary-swatch summary-graduates" aria-hidden="true"></i>졸업</span><span id="overallSummaryOtherLegend" hidden><i class="summary-swatch summary-other" aria-hidden="true"></i>기타</span></div>
             </div>
-            <div class="summary-chart summary-rate-chart" role="group" aria-label="재학 및 졸업 합격률 막대그래프">
-              <h3 class="summary-chart-title">합격률</h3>
-              <div class="summary-chart-row"><span class="summary-chart-label">재학</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryEnrolledRateBar" class="summary-chart-fill summary-enrolled"></span></div><span class="summary-chart-value"><strong id="overallSummaryEnrolledAcceptanceRate">—</strong></span></div>
-              <div class="summary-chart-row"><span class="summary-chart-label">졸업</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryGraduateRateBar" class="summary-chart-fill summary-graduates"></span></div><span class="summary-chart-value"><strong id="overallSummaryGraduateAcceptanceRate">—</strong></span></div>
-              <div class="summary-chart-axis" aria-label="합격률 눈금"><span class="summary-chart-ticks"><span>0</span><span>50</span><span>100%</span></span></div>
+            <div class="summary-chart summary-rate-chart" role="group" aria-label="재학 및 졸업 최종합격률과 예비 비율 막대그래프">
+              <h3 class="summary-chart-title">최종합격률·예비 비율</h3>
+              <div class="summary-rate-pair" role="group" aria-labelledby="overallSummaryEnrolledGroup">
+                <span class="summary-rate-cohort" id="overallSummaryEnrolledGroup">재학</span>
+                <div class="summary-chart-row"><span class="summary-chart-label">최종합격</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryEnrolledRateBar" class="summary-chart-fill summary-accepted"></span></div><span class="summary-chart-value"><strong id="overallSummaryEnrolledAcceptanceRate">—</strong></span></div>
+                <div class="summary-chart-row"><span class="summary-chart-label">예비</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryEnrolledReserveRateBar" class="summary-chart-fill summary-reserve"></span></div><span class="summary-chart-value"><strong id="overallSummaryEnrolledReserveRate">—</strong></span></div>
+              </div>
+              <div class="summary-rate-pair" role="group" aria-labelledby="overallSummaryGraduateGroup">
+                <span class="summary-rate-cohort" id="overallSummaryGraduateGroup">졸업</span>
+                <div class="summary-chart-row"><span class="summary-chart-label">최종합격</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryGraduateRateBar" class="summary-chart-fill summary-accepted"></span></div><span class="summary-chart-value"><strong id="overallSummaryGraduateAcceptanceRate">—</strong></span></div>
+                <div class="summary-chart-row"><span class="summary-chart-label">예비</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryGraduateReserveRateBar" class="summary-chart-fill summary-reserve"></span></div><span class="summary-chart-value"><strong id="overallSummaryGraduateReserveRate">—</strong></span></div>
+              </div>
+              <div class="summary-chart-axis" aria-label="비율 눈금"><span class="summary-chart-ticks"><span>0</span><span>50</span><span>100%</span></span></div>
+              <div class="summary-legend" aria-label="비율 범례"><span><i class="summary-swatch summary-accepted" aria-hidden="true"></i>최종합격</span><span><i class="summary-swatch summary-reserve" aria-hidden="true"></i>예비</span></div>
             </div>
           </div>
         </div>
@@ -2646,20 +2679,30 @@
             <span class="summary-basic is-missing">미입력 <span><strong id="summaryUnentered">0</strong>건</span></span>
           </div>
           <div class="summary-charts">
-            <div class="summary-chart" role="group" aria-label="합격 건수 막대그래프">
-              <h3 class="summary-chart-title">합격 건수</h3>
+            <div class="summary-chart" role="group" aria-label="합격·예비 건수 막대그래프">
+              <h3 class="summary-chart-title">합격·예비 건수</h3>
               <div class="summary-chart-row"><span class="summary-chart-label">총 합격</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryTotalEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="summaryTotalGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="summaryTotalOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="summaryTotalAccepted">0</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="summaryTotalEnrolled">0</strong></span><span>졸업 <strong id="summaryTotalGraduates">0</strong></span><span class="summary-other-count" id="summaryTotalOtherDetail" hidden>기타 <strong id="summaryTotalOther">0</strong></span></span></div>
               <div class="summary-chart-row"><span class="summary-chart-label">1단계 합격</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryStage1EnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="summaryStage1GraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="summaryStage1OtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="summaryStage1Passed">—</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="summaryStage1Enrolled">—</strong></span><span>졸업 <strong id="summaryStage1Graduates">—</strong></span><span class="summary-other-count" id="summaryStage1OtherDetail" hidden>기타 <strong id="summaryStage1Other">0</strong></span></span></div>
               <div class="summary-chart-row"><span class="summary-chart-label">최초합격</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryInitialEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="summaryInitialGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="summaryInitialOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="summaryInitialTotal">0</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="summaryInitialEnrolled">0</strong></span><span>졸업 <strong id="summaryInitialGraduates">0</strong></span><span class="summary-other-count" id="summaryInitialOtherDetail" hidden>기타 <strong id="summaryInitialOther">0</strong></span></span></div>
               <div class="summary-chart-row"><span class="summary-chart-label">충원합격</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryWaitlistEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="summaryWaitlistGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="summaryWaitlistOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="summaryWaitlistTotal">0</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="summaryWaitlistEnrolled">0</strong></span><span>졸업 <strong id="summaryWaitlistGraduates">0</strong></span><span class="summary-other-count" id="summaryWaitlistOtherDetail" hidden>기타 <strong id="summaryWaitlistOther">0</strong></span></span></div>
+              <div class="summary-chart-row"><span class="summary-chart-label">예비</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryReserveEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="summaryReserveGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="summaryReserveOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="summaryReserveTotal">0</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="summaryReserveEnrolled">0</strong></span><span>졸업 <strong id="summaryReserveGraduates">0</strong></span><span class="summary-other-count" id="summaryReserveOtherDetail" hidden>기타 <strong id="summaryReserveOther">0</strong></span></span></div>
               <div class="summary-chart-axis" aria-label="건수 눈금"><span class="summary-chart-ticks"><span>0</span><span id="summaryCountMidpoint">1</span><span id="summaryCountMaximum">2건</span></span></div>
               <div class="summary-legend" aria-label="범례"><span><i class="summary-swatch summary-enrolled" aria-hidden="true"></i>재학</span><span><i class="summary-swatch summary-graduates" aria-hidden="true"></i>졸업</span><span id="summaryOtherLegend" hidden><i class="summary-swatch summary-other" aria-hidden="true"></i>기타</span></div>
             </div>
-            <div class="summary-chart summary-rate-chart" role="group" aria-label="재학 및 졸업 합격률 막대그래프">
-              <h3 class="summary-chart-title">합격률</h3>
-              <div class="summary-chart-row"><span class="summary-chart-label">재학</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryEnrolledRateBar" class="summary-chart-fill summary-enrolled"></span></div><span class="summary-chart-value"><strong id="summaryEnrolledAcceptanceRate">—</strong></span></div>
-              <div class="summary-chart-row"><span class="summary-chart-label">졸업</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryGraduateRateBar" class="summary-chart-fill summary-graduates"></span></div><span class="summary-chart-value"><strong id="summaryGraduateAcceptanceRate">—</strong></span></div>
-              <div class="summary-chart-axis" aria-label="합격률 눈금"><span class="summary-chart-ticks"><span>0</span><span>50</span><span>100%</span></span></div>
+            <div class="summary-chart summary-rate-chart" role="group" aria-label="재학 및 졸업 최종합격률과 예비 비율 막대그래프">
+              <h3 class="summary-chart-title">최종합격률·예비 비율</h3>
+              <div class="summary-rate-pair" role="group" aria-labelledby="summaryEnrolledGroup">
+                <span class="summary-rate-cohort" id="summaryEnrolledGroup">재학</span>
+                <div class="summary-chart-row"><span class="summary-chart-label">최종합격</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryEnrolledRateBar" class="summary-chart-fill summary-accepted"></span></div><span class="summary-chart-value"><strong id="summaryEnrolledAcceptanceRate">—</strong></span></div>
+                <div class="summary-chart-row"><span class="summary-chart-label">예비</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryEnrolledReserveRateBar" class="summary-chart-fill summary-reserve"></span></div><span class="summary-chart-value"><strong id="summaryEnrolledReserveRate">—</strong></span></div>
+              </div>
+              <div class="summary-rate-pair" role="group" aria-labelledby="summaryGraduateGroup">
+                <span class="summary-rate-cohort" id="summaryGraduateGroup">졸업</span>
+                <div class="summary-chart-row"><span class="summary-chart-label">최종합격</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryGraduateRateBar" class="summary-chart-fill summary-accepted"></span></div><span class="summary-chart-value"><strong id="summaryGraduateAcceptanceRate">—</strong></span></div>
+                <div class="summary-chart-row"><span class="summary-chart-label">예비</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryGraduateReserveRateBar" class="summary-chart-fill summary-reserve"></span></div><span class="summary-chart-value"><strong id="summaryGraduateReserveRate">—</strong></span></div>
+              </div>
+              <div class="summary-chart-axis" aria-label="비율 눈금"><span class="summary-chart-ticks"><span>0</span><span>50</span><span>100%</span></span></div>
+              <div class="summary-legend" aria-label="비율 범례"><span><i class="summary-swatch summary-accepted" aria-hidden="true"></i>최종합격</span><span><i class="summary-swatch summary-reserve" aria-hidden="true"></i>예비</span></div>
             </div>
           </div>
         </div>
@@ -3328,6 +3371,8 @@
         enrolledAcceptanceRate: $('summaryEnrolledAcceptanceRate'), graduateAcceptanceRate: $('summaryGraduateAcceptanceRate'),
         initialTotal: $('summaryInitialTotal'), initialEnrolled: $('summaryInitialEnrolled'), initialGraduates: $('summaryInitialGraduates'),
         waitlistTotal: $('summaryWaitlistTotal'), waitlistEnrolled: $('summaryWaitlistEnrolled'), waitlistGraduates: $('summaryWaitlistGraduates'),
+        reserveTotal: $('summaryReserveTotal'), reserveEnrolled: $('summaryReserveEnrolled'), reserveGraduates: $('summaryReserveGraduates'),
+        reserveOther: $('summaryReserveOther'), enrolledReserveRate: $('summaryEnrolledReserveRate'), graduateReserveRate: $('summaryGraduateReserveRate'),
         initialOther: $('summaryInitialOther'), waitlistOther: $('summaryWaitlistOther'),
         countMidpoint: $('summaryCountMidpoint'), countMaximum: $('summaryCountMaximum'),
       },
@@ -3336,10 +3381,12 @@
         totalEnrolled: $('summaryTotalEnrolledBar'), totalGraduates: $('summaryTotalGraduatesBar'), totalOther: $('summaryTotalOtherBar'),
         initialEnrolled: $('summaryInitialEnrolledBar'), initialGraduates: $('summaryInitialGraduatesBar'), initialOther: $('summaryInitialOtherBar'),
         waitlistEnrolled: $('summaryWaitlistEnrolledBar'), waitlistGraduates: $('summaryWaitlistGraduatesBar'), waitlistOther: $('summaryWaitlistOtherBar'),
+        reserveEnrolled: $('summaryReserveEnrolledBar'), reserveGraduates: $('summaryReserveGraduatesBar'), reserveOther: $('summaryReserveOtherBar'),
+        enrolledReserveRate: $('summaryEnrolledReserveRateBar'), graduateReserveRate: $('summaryGraduateReserveRateBar'),
         enrolledRate: $('summaryEnrolledRateBar'), graduateRate: $('summaryGraduateRateBar'),
       },
       summaryOtherLegend: $('summaryOtherLegend'),
-      summaryOtherDetails: { total: $('summaryTotalOtherDetail'), stage1: $('summaryStage1OtherDetail'), initial: $('summaryInitialOtherDetail'), waitlist: $('summaryWaitlistOtherDetail') },
+      summaryOtherDetails: { total: $('summaryTotalOtherDetail'), stage1: $('summaryStage1OtherDetail'), initial: $('summaryInitialOtherDetail'), waitlist: $('summaryWaitlistOtherDetail'), reserve: $('summaryReserveOtherDetail') },
       resultsSection: $('resultsSection'),
       emptyState: $('emptyState'),
       tableWrap: $('tableWrap'),
@@ -4403,20 +4450,22 @@
           || raw.stage1Passed == null || raw.stage1Enrollment.enrolled + raw.stage1Enrollment.graduates > raw.stage1Passed))
         || !raw.enrollmentApplications
         || !validCount(raw.enrollmentApplications.enrolled) || !validCount(raw.enrollmentApplications.graduates)
-        || !raw.initial || !raw.waitlist
-        || !keys.every(key => validCount(raw.initial[key]) && validCount(raw.waitlist[key]))) return null;
-      if (raw.unentered + raw.initial.total + raw.waitlist.total > raw.applications
+        || !raw.initial || !raw.waitlist || !raw.reserve
+        || !keys.every(key => validCount(raw.initial[key]) && validCount(raw.waitlist[key]) && validCount(raw.reserve[key]))) return null;
+      if (raw.unentered + raw.initial.total + raw.waitlist.total + raw.reserve.total > raw.applications
         || raw.enrollmentApplications.enrolled + raw.enrollmentApplications.graduates > raw.applications
         || (raw.stage1Enrollment && (raw.stage1Enrollment.enrolled > raw.enrollmentApplications.enrolled || raw.stage1Enrollment.graduates > raw.enrollmentApplications.graduates))
-        || raw.initial.enrolled + raw.waitlist.enrolled > raw.enrollmentApplications.enrolled
-        || raw.initial.graduates + raw.waitlist.graduates > raw.enrollmentApplications.graduates
+        || raw.initial.enrolled + raw.waitlist.enrolled + raw.reserve.enrolled > raw.enrollmentApplications.enrolled
+        || raw.initial.graduates + raw.waitlist.graduates + raw.reserve.graduates > raw.enrollmentApplications.graduates
         || raw.initial.enrolled + raw.initial.graduates > raw.initial.total
-        || raw.waitlist.enrolled + raw.waitlist.graduates > raw.waitlist.total) return null;
+        || raw.waitlist.enrolled + raw.waitlist.graduates > raw.waitlist.total
+        || raw.reserve.enrolled + raw.reserve.graduates > raw.reserve.total) return null;
       return {
         applications: raw.applications, unentered: raw.unentered, stage1Passed: raw.stage1Passed ?? null,
         stage1Enrollment: raw.stage1Enrollment ? { enrolled: raw.stage1Enrollment.enrolled, graduates: raw.stage1Enrollment.graduates } : null,
         enrollmentApplications: { enrolled: raw.enrollmentApplications.enrolled, graduates: raw.enrollmentApplications.graduates },
         initial: { total: raw.initial.total, enrolled: raw.initial.enrolled, graduates: raw.initial.graduates },
+        reserve: { total: raw.reserve.total, enrolled: raw.reserve.enrolled, graduates: raw.reserve.graduates },
         waitlist: { total: raw.waitlist.total, enrolled: raw.waitlist.enrolled, graduates: raw.waitlist.graduates },
       };
     }
@@ -4432,7 +4481,8 @@
       if (enrollment === '재학생') summary.enrollmentApplications.enrolled += direction;
       else if (enrollment === '졸업생') summary.enrollmentApplications.graduates += direction;
       if (!result || result === '미입력') summary.unentered += direction;
-      const bucket = result === '합격' ? summary.initial : result === '충원합격' ? summary.waitlist : null;
+      const bucket = result === '합격' ? summary.initial : result === '충원합격' ? summary.waitlist
+        : result === '예비' ? summary.reserve : null;
       if (!bucket) return;
       bucket.total += direction;
       if (enrollment === '재학생') bucket.enrolled += direction;
@@ -4443,6 +4493,7 @@
       const summary = { applications, unentered: 0, stage1Passed: 0, stage1Enrollment: { enrolled: 0, graduates: 0 },
         enrollmentApplications: { enrolled: 0, graduates: 0 },
         initial: { total: 0, enrolled: 0, graduates: 0 },
+        reserve: { total: 0, enrolled: 0, graduates: 0 },
         waitlist: { total: 0, enrolled: 0, graduates: 0 } };
       records.forEach(record => adjustResultSummary(summary, record, 1));
       return summary;
@@ -4456,6 +4507,7 @@
     function makeSummaryChartModel(summary) {
       const initial = summary?.initial || { total: 0, enrolled: 0, graduates: 0 };
       const waitlist = summary?.waitlist || { total: 0, enrolled: 0, graduates: 0 };
+      const reserve = summary?.reserve || { total: 0, enrolled: 0, graduates: 0 };
       const total = { total: initial.total + waitlist.total, enrolled: initial.enrolled + waitlist.enrolled,
         graduates: initial.graduates + waitlist.graduates };
       // Each count is shown against all applications in the current scope.
@@ -4465,7 +4517,7 @@
       const stage1 = summary?.stage1Enrollment && summary.stage1Passed != null
         ? { total: summary.stage1Passed, ...summary.stage1Enrollment } : { total: 0, enrolled: 0, graduates: 0 };
       const other = {};
-      for (const [key, group] of Object.entries({ total, stage1, initial, waitlist })) {
+      for (const [key, group] of Object.entries({ total, stage1, initial, waitlist, reserve })) {
         other[key] = Math.max(0, group.total - group.enrolled - group.graduates);
         bars[key + 'Enrolled'] = group.enrolled / scale * 100;
         bars[key + 'Graduates'] = group.graduates / scale * 100;
@@ -4475,6 +4527,10 @@
         ? total.enrolled / summary.enrollmentApplications.enrolled * 100 : 0;
       bars.graduateRate = summary?.enrollmentApplications.graduates
         ? total.graduates / summary.enrollmentApplications.graduates * 100 : 0;
+      bars.enrolledReserveRate = summary?.enrollmentApplications.enrolled
+        ? reserve.enrolled / summary.enrollmentApplications.enrolled * 100 : 0;
+      bars.graduateReserveRate = summary?.enrollmentApplications.graduates
+        ? reserve.graduates / summary.enrollmentApplications.graduates * 100 : 0;
       return { total, other, bars, maximum };
     }
 
@@ -4505,6 +4561,12 @@
         initialTotal: summary?.initial.total ?? (empty ? 0 : null),
         initialEnrolled: summary?.initial.enrolled ?? (empty ? 0 : null),
         initialGraduates: summary?.initial.graduates ?? (empty ? 0 : null),
+        reserveTotal: summary?.reserve.total ?? (empty ? 0 : null),
+        reserveEnrolled: summary?.reserve.enrolled ?? (empty ? 0 : null),
+        reserveGraduates: summary?.reserve.graduates ?? (empty ? 0 : null),
+        reserveOther: chart.other.reserve,
+        enrolledReserveRate: summary ? formatAcceptanceRate(summary.reserve.enrolled, summary.enrollmentApplications.enrolled) : '—',
+        graduateReserveRate: summary ? formatAcceptanceRate(summary.reserve.graduates, summary.enrollmentApplications.graduates) : '—',
         waitlistTotal: summary?.waitlist.total ?? (empty ? 0 : null),
         waitlistEnrolled: summary?.waitlist.enrolled ?? (empty ? 0 : null),
         waitlistGraduates: summary?.waitlist.graduates ?? (empty ? 0 : null),
@@ -4525,7 +4587,7 @@
         const width = (Math.round(Math.max(0, Math.min(100, value)) * 1e6) / 1e6) + '%';
         if (node && node.style.width !== width) node.style.width = width;
       });
-      target.summaryOtherLegend.hidden = !chart.other.total && !chart.other.stage1;
+      target.summaryOtherLegend.hidden = !chart.other.total && !chart.other.stage1 && !chart.other.reserve;
       Object.entries(target.summaryOtherDetails).forEach(([key, node]) => { node.hidden = !chart.other[key]; });
     }
 

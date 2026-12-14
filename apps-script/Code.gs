@@ -607,6 +607,7 @@ function summarizeResultRows_(rows, rowIndexes) {
     stage1Enrollment: { enrolled: 0, graduates: 0 },
     initial: { total: 0, enrolled: 0, graduates: 0 },
     waitlist: { total: 0, enrolled: 0, graduates: 0 },
+    reserve: { total: 0, enrolled: 0, graduates: 0 },
   };
   for (let index = 0; index < summary.applications; index += 1) {
     adjustSummaryForRow_(summary, rows[rowIndexes ? rowIndexes[index] : index], 1);
@@ -624,7 +625,8 @@ function adjustSummaryForRow_(summary, row, delta) {
   }
   if (cohort) summary.enrollmentApplications[cohort] += delta;
   if (!finalResult || finalResult === '미입력') summary.unentered += delta;
-  const group = finalResult === '합격' ? summary.initial : finalResult === '충원합격' ? summary.waitlist : null;
+  const group = finalResult === '합격' ? summary.initial : finalResult === '충원합격' ? summary.waitlist
+    : finalResult === '예비' ? summary.reserve : null;
   if (!group) return;
   group.total += delta;
   if (cohort) group[cohort] += delta;
@@ -641,14 +643,14 @@ function validSearchSummary_(summary, totalMatches) {
   if (!stage1 || !validCount(stage1.enrolled) || !validCount(stage1.graduates)
     || stage1.enrolled + stage1.graduates > summary.stage1Passed
     || stage1.enrolled > applications.enrolled || stage1.graduates > applications.graduates) return false;
-  for (const key of ['initial', 'waitlist']) {
+  for (const key of ['initial', 'waitlist', 'reserve']) {
     const group = summary[key];
     if (!group || !validCount(group.total) || !validCount(group.enrolled)
       || !validCount(group.graduates) || group.enrolled + group.graduates > group.total) return false;
   }
-  if (summary.initial.enrolled + summary.waitlist.enrolled > applications.enrolled
-    || summary.initial.graduates + summary.waitlist.graduates > applications.graduates) return false;
-  return summary.unentered + summary.initial.total + summary.waitlist.total <= totalMatches;
+  if (summary.initial.enrolled + summary.waitlist.enrolled + summary.reserve.enrolled > applications.enrolled
+    || summary.initial.graduates + summary.waitlist.graduates + summary.reserve.graduates > applications.graduates) return false;
+  return summary.unentered + summary.initial.total + summary.waitlist.total + summary.reserve.total <= totalMatches;
 }
 
 function syncSearch_(rawFilters, knownRevision, force, properties, allowEmpty) {

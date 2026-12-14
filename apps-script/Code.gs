@@ -1,6 +1,6 @@
 /**
  * 수시모집 합불 조회/입력 API
- * Google Sheets "편집" 탭(A:V)을 읽고 Q:V만 갱신합니다.
+ * Google Sheets "편집" 탭(A:U)을 읽고 Q:U만 갱신합니다.
  *
  * 배포 전 Apps Script 프로젝트 설정 > 스크립트 속성에
  * ACCESS_PASSWORD와 SESSION_SECRET을 반드시 등록하세요.
@@ -11,31 +11,30 @@ const CONFIG = Object.freeze({
   sheetName: '편집',
   headerRow: 1,
   firstDataRow: 2,
-  totalColumns: 22,
+  totalColumns: 21,
   maxSearchResults: 250,
   maxSuggestions: 12,
   lockWaitMs: 20000,
   rowsCacheLockWaitMs: 6000,
-  rowsCachePrefix: 'admissions-rows-v7',
+  rowsCachePrefix: 'admissions-rows-v8',
   rowsCacheTtlSeconds: 21600,
   rowsCacheChunkChars: 80000,
   rowsCacheMaxChunks: 24,
   searchIndexCachePrefix: 'admissions-search-index-v7',
-  searchMatchCachePrefix: 'admissions-search-match-v10',
+  searchMatchCachePrefix: 'admissions-search-match-v11',
   metaCachePrefix: 'admissions-meta-v9',
-  overallSummaryCachePrefix: 'admissions-overall-summary-v1',
-  overallSummaryProperty: 'ADMISSIONS_OVERALL_SUMMARY_V1',
+  overallSummaryCachePrefix: 'admissions-overall-summary-v2',
+  overallSummaryProperty: 'ADMISSIONS_OVERALL_SUMMARY_V2',
   searchMatchCacheTtlSeconds: 600,
-  searchResponseCachePrefix: 'admissions-search-response-v7',
+  searchResponseCachePrefix: 'admissions-search-response-v9',
   searchResponseCacheTtlSeconds: 600,
   searchResponseCacheSlots: 64,
   searchCacheMaxValueBytes: 90000,
   mutationReceiptCachePrefix: 'admissions-mutation-receipt-v1',
   mutationReceiptTtlSeconds: 21600,
-  // v2 starts a fresh public revision generation so already-open clients
-  // immediately discard the pre-normalization rows snapshot after deployment.
-  dataRevisionProperty: 'DATA_REVISION_V2',
-  // A:P 검색 원자료와 Q:V 결과 리비전을 분리합니다. 결과 저장은 공개
+  // Invalidate all pre-migration snapshots with the old six-field result layout.
+  dataRevisionProperty: 'DATA_REVISION_V3',
+  // A:P 검색 원자료와 Q:U 결과 리비전을 분리합니다. 결과 저장은 공개
   // data revision만 바꾸고, 검색 인덱스는 source revision을 계속 재사용합니다.
   sourceRevisionProperty: 'SOURCE_REVISION_V1',
   passwordProperty: 'ACCESS_PASSWORD',
@@ -47,7 +46,7 @@ const EXPECTED_HEADERS = Object.freeze([
   '대학구분', '재학여부', '재학년도', '반', '번호', '성명', '대학명',
   '모집시기', '전형유형', '선발유형', '계열', '전형명', '모집단위',
   '(원본)평가단위명', '생년월일', '수험번호', '1단계 합격', '최종 합격',
-  '불합격 사유', '충원예측 입력', '최초 충원번호', '최종 충원번호',
+  '불합격 사유', '최초 충원번호', '최종 충원번호',
 ]);
 
 const COL = Object.freeze({
@@ -70,17 +69,17 @@ const COL = Object.freeze({
   stage1: 16,        // Q 1단계 합격
   finalResult: 17,   // R 최종 합격
   failureReason: 18, // S 불합격 사유
-  waitPrediction: 19,// T 충원예측 입력
-  firstWait: 20,     // U 최초 충원번호
-  finalWait: 21,     // V 최종 충원번호
+  firstWait: 19,     // T 최초 충원번호
+  finalWait: 20,     // U 최종 충원번호
 });
 
 const ALLOWED = Object.freeze({
   stage1: ['', '합격', '불합격'],
-  finalResult: ['', '합격', '불합격', '충원합격'],
-  failureReason: ['', '미응시', '최저미충족', '불합격', '1단계 불합격'],
+  finalResult: ['', '합격', '불합격', '충원합격', '예비'],
+  failureReason: ['', '미응시', '최저미충족', '불합격', '1단계 불합격', '예비'],
 });
-const RESULT_KEYS = Object.freeze(['stage1', 'finalResult', 'failureReason', 'waitPrediction', 'firstWait', 'finalWait']);
+const RESULT_KEYS = Object.freeze(['stage1', 'finalResult', 'failureReason', 'firstWait', 'finalWait']);
+const WAIT_RANK_MAX_LENGTH = 40;
 const SEARCH_FILTER_KEYS = Object.freeze([
   'university', 'name', 'admissionName', 'recruitmentUnit', 'universityType', 'enrollment', 'classNo',
   'detailName', 'detailUniversity', 'track', 'admissionType', 'detailAdmissionName',
@@ -164,16 +163,17 @@ function dispatchApiPayload_(payload) {
     case 'universities':
       return getUniversitySuggestions_(payload.query);
     case 'search':
-      return search_(payload.filters || {}, scriptProperties);
+      return search_(payload.filters || {}, scriptProperties, payload.allowEmpty === true);
     case 'sync':
       return syncSearch_(
         payload.filters || {},
         payload.knownRevision,
         payload.force === true,
-        scriptProperties
+        scriptProperties,
+        payload.allowEmpty === true
       );
     case 'export':
-      return export_(payload.filters || {});
+      return export_(payload.filters || {}, payload.allowEmpty === true);
     case 'save':
       return save_(payload);
     default:
@@ -313,7 +313,7 @@ function getMeta_() {
   const properties = PropertiesService.getScriptProperties().getProperties();
   const revision = properties[CONFIG.dataRevisionProperty] || '0';
   const sourceRevision = properties[CONFIG.sourceRevisionProperty] || revision;
-  // 메타는 A:P에서만 만들어지므로 Q:V 결과 저장 뒤에도 그대로 유효합니다.
+  // 메타는 A:P에서만 만들어지므로 Q:U 결과 저장 뒤에도 그대로 유효합니다.
   // source revision으로 바로 조회하면 rows manifest와 압축 rows를 읽지 않습니다.
   const earlyCached = readMetaCache_(sourceRevision, '');
   if (earlyCached) {
@@ -473,11 +473,12 @@ function getUniversitySuggestions_(query) {
   return { ok: true, suggestions, serverTime: new Date().toISOString() };
 }
 
-function search_(rawFilters, properties) {
+function search_(rawFilters, properties, allowEmpty) {
   const filters = sanitizeFilters_(rawFilters);
-  if (!hasSearchCondition_(filters)) {
+  if (!hasSearchCondition_(filters) && allowEmpty !== true) {
     throw apiError_('FILTER_REQUIRED', '검색 조건을 한 가지 이상 입력해 주세요.');
   }
+  const fullSearch = allowEmpty === true && !hasSearchCondition_(filters);
 
   // Most repeat searches can be answered without downloading and inflating the
   // full rows snapshot. The cache identity includes both the data revision and
@@ -487,7 +488,7 @@ function search_(rawFilters, properties) {
     ? (properties[CONFIG.dataRevisionProperty] || '0')
     : getRevisionPair_().revision;
   const descriptor = readRowsCacheDescriptor_(initialRevision);
-  if (descriptor) {
+  if (descriptor && !fullSearch) {
     const cachedResponse = readSearchResponseCache_(
       initialRevision,
       descriptor.snapshotToken,
@@ -510,7 +511,9 @@ function search_(rawFilters, properties) {
   const snapshot = getRowsSnapshot_();
   const rows = snapshot.rows;
   const match = findMatchingRowIndexes_(snapshot, filters);
-  const visibleIndexes = match.rowIndexes.slice(0, CONFIG.maxSearchResults);
+  const visibleIndexes = fullSearch
+    ? match.rowIndexes
+    : match.rowIndexes.slice(0, CONFIG.maxSearchResults);
   const versionsByResult = new Map();
   const matches = visibleIndexes.map(rowIndex => (
     toRecord_(rows[rowIndex], CONFIG.firstDataRow + rowIndex, versionsByResult)
@@ -520,10 +523,10 @@ function search_(rawFilters, properties) {
   const result = {
     records: matches,
     totalMatches,
-    truncated: totalMatches > matches.length,
+    truncated: !fullSearch && totalMatches > matches.length,
     summary: summarizeResultRows_(rows, match.rowIndexes),
   };
-  writeSearchResponseCache_(snapshot.revision, snapshot.snapshotToken, filters, result);
+  if (!fullSearch) writeSearchResponseCache_(snapshot.revision, snapshot.snapshotToken, filters, result);
   return {
     ok: true,
     ...result,
@@ -648,9 +651,9 @@ function validSearchSummary_(summary, totalMatches) {
   return summary.unentered + summary.initial.total + summary.waitlist.total <= totalMatches;
 }
 
-function syncSearch_(rawFilters, knownRevision, force, properties) {
+function syncSearch_(rawFilters, knownRevision, force, properties, allowEmpty) {
   const filters = sanitizeFilters_(rawFilters);
-  if (!hasSearchCondition_(filters)) {
+  if (!hasSearchCondition_(filters) && allowEmpty !== true) {
     throw apiError_('FILTER_REQUIRED', '검색 조건을 한 가지 이상 입력해 주세요.');
   }
   const source = properties || PropertiesService.getScriptProperties().getProperties();
@@ -664,7 +667,7 @@ function syncSearch_(rawFilters, knownRevision, force, properties) {
       serverTime: new Date().toISOString(),
     };
   }
-  return { ...search_(filters, source), notModified: false };
+  return { ...search_(filters, source, allowEmpty === true), notModified: false };
 }
 
 function getRevision_(properties) {
@@ -677,9 +680,9 @@ function getRevision_(properties) {
   };
 }
 
-function export_(rawFilters) {
+function export_(rawFilters, allowEmpty) {
   const filters = sanitizeFilters_(rawFilters);
-  if (!hasSearchCondition_(filters)) {
+  if (!hasSearchCondition_(filters) && allowEmpty !== true) {
     throw apiError_('FILTER_REQUIRED', '검색 조건을 한 가지 이상 입력해 주세요.');
   }
 
@@ -764,13 +767,18 @@ function save_(payload) {
       stage1: lockedStage1 ? '일괄합산' : validateEnum_(values.stage1, ALLOWED.stage1, '1단계 합격'),
       finalResult: validateEnum_(values.finalResult, ALLOWED.finalResult, '최종 합격'),
       failureReason: validateEnum_(values.failureReason, ALLOWED.failureReason, '불합격 사유'),
-      waitPrediction: cleanBoolean_(values.waitPrediction),
-      firstWait: validateRank_(values.firstWait, '최초 충원번호'),
-      finalWait: validateRank_(values.finalWait, '최종 충원번호'),
+      firstWait: values.firstWait,
+      finalWait: values.finalWait,
     };
     const currentValues = resultValuesFromRow_(current, lockedStage1);
     const mergeRequest = normalizeMergeRequest_(payload, currentValues, requested, lockedStage1);
     const changedKeys = mergeRequest.changedKeys;
+    if (changedKeys.includes('firstWait')) {
+      requested.firstWait = validateRank_(requested.firstWait, currentValues.firstWait, '최초 충원번호');
+    }
+    if (changedKeys.includes('finalWait')) {
+      requested.finalWait = validateRank_(requested.finalWait, currentValues.finalWait, '최종 충원번호');
+    }
     const baseValues = mergeRequest.baseValues;
     const effectiveMerge = effectiveMergeRequest_(
       current[COL.selectionType],
@@ -821,15 +829,7 @@ function save_(payload) {
     }
 
     const merged = { ...currentValues };
-    changedKeys.forEach(key => { merged[key] = requested[key]; });
-    const cascaded = cascadeStageResult_(
-      current[COL.selectionType],
-      merged.stage1,
-      merged.finalResult,
-      merged.failureReason
-    );
-    merged.finalResult = cascaded.finalResult;
-    merged.failureReason = cascaded.failureReason;
+    effectiveChangedKeys.forEach(key => { merged[key] = effectiveRequested[key]; });
 
     const noChange = RESULT_KEYS.every(key => merged[key] === currentValues[key]);
     if (noChange) {
@@ -870,12 +870,11 @@ function save_(payload) {
     current[COL.stage1] = merged.stage1;
     current[COL.finalResult] = merged.finalResult;
     current[COL.failureReason] = merged.failureReason;
-    current[COL.waitPrediction] = merged.waitPrediction;
     current[COL.firstWait] = merged.firstWait;
     current[COL.finalWait] = merged.finalWait;
 
     // 전체 rows를 다시 inflate/gzip하지 않습니다. 이전 A:P 압축 snapshot을
-    // 참조하고 Q:V 한 행 patch만 새 revision에 게시합니다. ScriptLock 안에서
+    // 참조하고 Q:U 한 행 patch만 새 revision에 게시합니다. ScriptLock 안에서
     // descriptor를 마지막에 게시하므로 연속 저장도 patch를 잃지 않습니다.
     promoteRowsCacheWithResultPatch_(
       previousRevision,
@@ -931,28 +930,33 @@ function rememberMutationReceipt_(recordId, mutationId) {
 
 function writeChangedResultValues_(sheet, sheetRow, changedKeys, values) {
   const cells = changedKeys
-    .map(key => ({ key, columnIndex: COL[key] }))
+    .map(key => ({
+      key,
+      columnIndex: COL[key],
+      asLiteralText: (key === 'firstWait' || key === 'finalWait') && values[key] !== '' && !/^\d{1,6}$/.test(values[key]),
+    }))
     .filter(cell => Number.isInteger(cell.columnIndex))
     .sort((left, right) => left.columnIndex - right.columnIndex);
   if (!cells.length) return;
 
-  if (changedKeys.indexOf('waitPrediction') >= 0) {
-    // Plain-text formatting can make a Boolean write fail the checkbox rule.
-    // Repair only T; rank fields and their text formatting remain untouched.
-    sheet.getRange(sheetRow, COL.waitPrediction + 1, 1, 1).setNumberFormat('General');
-  }
-
   let group = [cells[0]];
   const writeGroup = items => {
     const startColumn = items[0].columnIndex + 1;
-    sheet.getRange(sheetRow, startColumn, 1, items.length)
-      .setValues([items.map(item => values[item.key])]);
+    const range = sheet.getRange(sheetRow, startColumn, 1, items.length);
+    if (items[0].asLiteralText) {
+      // RichTextValue stores text literally, including a leading equals sign.
+      range.setRichTextValues([items.map(item => (
+        SpreadsheetApp.newRichTextValue().setText(values[item.key]).build()
+      ))]);
+    } else {
+      range.setValues([items.map(item => values[item.key])]);
+    }
   };
 
   for (let index = 1; index < cells.length; index += 1) {
     const cell = cells[index];
     const previous = group[group.length - 1];
-    if (cell.columnIndex === previous.columnIndex + 1) {
+    if (cell.columnIndex === previous.columnIndex + 1 && cell.asLiteralText === previous.asLiteralText) {
       group.push(cell);
     } else {
       writeGroup(group);
@@ -1236,7 +1240,7 @@ function readRowsResultPatches_(descriptor) {
   for (let index = 0; index < patches.length; index += 1) {
     const patch = patches[index];
     if (!Array.isArray(patch) || !Number.isInteger(patch[0]) || patch[0] < 0 ||
-        !Array.isArray(patch[1]) || patch[1].length !== 6) return null;
+        !Array.isArray(patch[1]) || patch[1].length !== RESULT_KEYS.length) return null;
   }
   return patches;
 }
@@ -1289,7 +1293,7 @@ function readRowsCache_(revision) {
     if (patches.some(patch => patch[0] >= rows.length || !Array.isArray(rows[patch[0]]))) return null;
     patches.forEach(patch => {
       const rowIndex = patch[0];
-      for (let offset = 0; offset < 6; offset += 1) {
+      for (let offset = 0; offset < RESULT_KEYS.length; offset += 1) {
         rows[rowIndex][COL.stage1 + offset] = patch[1][offset];
       }
     });
@@ -1352,7 +1356,7 @@ function promoteRowsCacheWithResultPatch_(previousRevision, revision, rowIndex, 
     if (resultPatchChunks < 0) return false;
 
     // 기존 압축 rows chunk를 복사하거나 다시 압축하지 않습니다. 새 descriptor가
-    // 같은 base generation을 참조하고, Q:V patch chunk만 새로 가리킵니다.
+    // 같은 base generation을 참조하고, Q:U patch chunk만 새로 가리킵니다.
     // descriptor는 마지막에 게시되어 부분적으로 작성된 cache가 노출되지 않습니다.
     CacheService.getScriptCache().put(
       rowsCacheKey_(revision, 'meta'),
@@ -1491,7 +1495,7 @@ function getRuntimeSearchIndex_(snapshot) {
     now - RUNTIME_SEARCH_INDEX_.createdAt < maxAgeMs
   ) {
     // 후보/정규화 인덱스는 A:P 기준으로 재사용하되, record 생성은 항상
-    // 최신 Q:V가 적용된 rows snapshot을 사용합니다.
+    // 최신 Q:U가 적용된 rows snapshot을 사용합니다.
     RUNTIME_SEARCH_INDEX_.rows = snapshot.rows;
     RUNTIME_SEARCH_INDEX_.revision = snapshot.revision;
     RUNTIME_SEARCH_INDEX_.snapshotToken = snapshot.snapshotToken;
@@ -1979,8 +1983,8 @@ function matchesNormalizedFilters_(searchIndex, rowIndex, filters) {
 
   if (filters.admissionName || filters.detailAdmissionName) {
     if (!row.admissionNames) row.admissionNames = normalizedAdmissionCandidates_(searchIndex.rows[rowIndex]);
-    if (filters.admissionName && !row.admissionNames.some(value => value.includes(filters.admissionName))) return false;
-    if (filters.detailAdmissionName && !row.admissionNames.some(value => value.includes(filters.detailAdmissionName))) return false;
+    if (filters.admissionName && !row.admissionNames.some(value => admissionNameContains_(value, filters.admissionName))) return false;
+    if (filters.detailAdmissionName && !row.admissionNames.some(value => admissionNameContains_(value, filters.detailAdmissionName))) return false;
   }
   return true;
 }
@@ -2031,10 +2035,6 @@ function getSheet_() {
 
 function assertSchemaValues_(headerValues) {
   const actual = (headerValues || []).map(value => text_(value).trim());
-  // Keep previous headers valid while the live Sheet and app deploy separately.
-  if (['충원 예측', '예측 결과'].includes(actual[COL.waitPrediction])) {
-    actual[COL.waitPrediction] = EXPECTED_HEADERS[COL.waitPrediction];
-  }
   const mismatch = EXPECTED_HEADERS.findIndex((expected, index) => actual[index] !== expected);
   if (mismatch !== -1) {
     throw apiError_(
@@ -2118,7 +2118,6 @@ function resultValuesFromRow_(row, lockedStage1) {
     stage1: lockedStage1 ? '일괄합산' : text_(row[COL.stage1]),
     finalResult: text_(row[COL.finalResult]),
     failureReason: text_(row[COL.failureReason]),
-    waitPrediction: cleanBoolean_(row[COL.waitPrediction]),
     firstWait: text_(row[COL.firstWait]),
     finalWait: text_(row[COL.finalWait]),
   };
@@ -2136,7 +2135,6 @@ function normalizeMergeRequest_(payload, currentValues, requested, lockedStage1)
     stage1: lockedStage1 ? '일괄합산' : text_(rawBase.stage1),
     finalResult: text_(rawBase.finalResult),
     failureReason: text_(rawBase.failureReason),
-    waitPrediction: cleanBoolean_(rawBase.waitPrediction),
     firstWait: text_(rawBase.firstWait),
     finalWait: text_(rawBase.finalWait),
   };
@@ -2146,10 +2144,24 @@ function normalizeMergeRequest_(payload, currentValues, requested, lockedStage1)
 function effectiveMergeRequest_(selectionType, currentValues, mergeRequest) {
   const preview = { ...currentValues };
   mergeRequest.changedKeys.forEach(key => { preview[key] = mergeRequest.requested[key]; });
+  const { changedKeys: keys, baseValues: base } = mergeRequest;
+  // Derive intent from the editor's starting values so concurrent decisions
+  // participate in the same field conflict check as explicit edits.
+  let finalResult = preview.finalResult;
+  if (!keys.includes('finalResult')) {
+    if (keys.includes('failureReason') && preview.failureReason === '예비') {
+      finalResult = '예비';
+    } else if (keys.includes('failureReason') && base.finalResult === '예비') {
+      finalResult = preview.failureReason ? '불합격' : '';
+    } else if (keys.includes('firstWait') && preview.firstWait && !base.firstWait &&
+               !base.finalResult && !base.failureReason && !keys.includes('failureReason')) {
+      finalResult = '예비';
+    }
+  }
   const cascaded = cascadeStageResult_(
     selectionType,
     preview.stage1,
-    preview.finalResult,
+    finalResult,
     preview.failureReason
   );
   const changedKeys = mergeRequest.changedKeys.slice();
@@ -2158,6 +2170,9 @@ function effectiveMergeRequest_(selectionType, currentValues, mergeRequest) {
       if (changedKeys.indexOf(key) === -1) changedKeys.push(key);
     });
   }
+  ['finalResult', 'failureReason'].forEach(key => {
+    if (cascaded[key] !== preview[key] && changedKeys.indexOf(key) === -1) changedKeys.push(key);
+  });
   return {
     changedKeys,
     requested: {
@@ -2177,8 +2192,15 @@ function cascadeStageResult_(selectionType, stage1, finalResult, failureReason) 
   if (isStepwiseStageFailure_(selectionType, stage1)) {
     return { finalResult: '불합격', failureReason: '1단계 불합격' };
   }
-  return { finalResult: text_(finalResult), failureReason: text_(failureReason) };
+  const normalizedFinalResult = text_(finalResult);
+  let normalizedFailureReason = text_(failureReason);
+  if (normalizedFinalResult === '예비') return { finalResult: '예비', failureReason: '예비' };
+  if (normalizedFailureReason === '예비') normalizedFailureReason = '';
+  if (normalizedFinalResult === '불합격' && !normalizedFailureReason) normalizedFailureReason = '불합격';
+  if (normalizedFinalResult === '합격' || normalizedFinalResult === '충원합격') normalizedFailureReason = '';
+  return { finalResult: normalizedFinalResult, failureReason: normalizedFailureReason };
 }
+
 
 function toRecord_(row, rowNumber, versionsByResult) {
   const stage1Locked = normalize_(row[COL.selectionType]) === '일괄합산' ||
@@ -2204,7 +2226,6 @@ function toRecord_(row, rowNumber, versionsByResult) {
     stage1: stage1Locked ? '일괄합산' : text_(row[COL.stage1]),
     finalResult: text_(row[COL.finalResult]),
     failureReason: text_(row[COL.failureReason]),
-    waitPrediction: cleanBoolean_(row[COL.waitPrediction]),
     firstWait: text_(row[COL.firstWait]),
     finalWait: text_(row[COL.finalWait]),
   };
@@ -2222,7 +2243,7 @@ function makeRecordId_(row) {
 
 function makeVersion_(row, versionsByResult) {
   const values = [
-    row[COL.stage1], row[COL.finalResult], row[COL.failureReason], row[COL.waitPrediction],
+    row[COL.stage1], row[COL.finalResult], row[COL.failureReason],
     row[COL.firstWait], row[COL.finalWait],
   ].map(text_).join('\u001f');
   if (!versionsByResult) return digestHex_(values);
@@ -2522,8 +2543,26 @@ function inlineText_(value) {
 
 function includesAdmissionName_(source, query) {
   if (!normalize_(query)) return true;
-  return normalize_(source).includes(normalize_(query)) ||
-    normalize_(normalizeAdmissionName_(source)).includes(normalize_(query));
+  return admissionNameContains_(source, query) ||
+    admissionNameContains_(normalizeAdmissionName_(source), query);
+}
+
+function admissionNameContains_(source, query) {
+  const candidate = normalize_(source);
+  const target = normalize_(query);
+  if (!target) return true;
+
+  let matchIndex = candidate.indexOf(target);
+  while (matchIndex !== -1) {
+    const suffix = target.match(/(?:[ivx]+|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+|\d+)$/i);
+    const nextCharacter = candidate.charAt(matchIndex + target.length);
+    const continuesNumbering = suffix && (/^\d+$/.test(suffix[0])
+      ? /\d/.test(nextCharacter)
+      : /[ivxⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]/i.test(nextCharacter));
+    if (!continuesNumbering) return true;
+    matchIndex = candidate.indexOf(target, matchIndex + 1);
+  }
+  return false;
 }
 
 function includesAdmissionNameRow_(row, query) {
@@ -2548,11 +2587,15 @@ function validateEnum_(value, allowed, label) {
   return cleaned;
 }
 
-function validateRank_(value, label) {
-  const cleaned = cleanText_(value, 12);
-  if (!cleaned) return '';
-  if (!/^\d{1,6}$/.test(cleaned)) {
-    throw apiError_('INVALID_VALUE', `${label}는 숫자만 입력해 주세요.`);
+function validateRank_(value, currentValue, label) {
+  if (value != null && typeof value !== 'string' && typeof value !== 'number') {
+    throw apiError_('INVALID_VALUE', `${label}는 숫자 또는 텍스트로 입력해 주세요.`);
+  }
+  const raw = text_(value);
+  if (raw === currentValue) return currentValue;
+  const cleaned = raw.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  if (cleaned.length > WAIT_RANK_MAX_LENGTH) {
+    throw apiError_('INVALID_VALUE', `${label}는 ${WAIT_RANK_MAX_LENGTH}자까지 입력할 수 있습니다.`);
   }
   return cleaned;
 }

@@ -1034,7 +1034,7 @@
     .empty-state svg { display: block; width: 40px; height: 40px; margin: 0 auto 11px; color: #d784aa; }
 
     .table-wrap { width: 100%; overflow: visible; }
-    .result-table { width: 100%; min-width: 1508px; table-layout: fixed; border-collapse: collapse; border-spacing: 0; }
+    .result-table { width: 100%; min-width: 1440px; table-layout: fixed; border-collapse: collapse; border-spacing: 0; }
     .result-table th {
       position: sticky;
       top: calc(var(--topbar-height) + var(--sticky-search-gap) + var(--sticky-search-height) + 10px + var(--sticky-results-bar-height));
@@ -1170,62 +1170,6 @@
       font-weight: 750;
     }
     input.inline-result-control { font-variant-numeric: tabular-nums; }
-    .result-input-wrap[data-result-key="waitPrediction"] { padding: 0; }
-    .prediction-toggle {
-      position: relative;
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      margin: 0 auto;
-      cursor: pointer;
-    }
-    .prediction-toggle .inline-result-checkbox {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      opacity: 0;
-      cursor: pointer;
-    }
-    .prediction-indicator {
-      display: grid;
-      place-items: center;
-      width: 22px;
-      height: 22px;
-      border: 1.5px solid #a06a84;
-      border-radius: 7px;
-      background: #f5e9ef;
-      box-shadow: none;
-      pointer-events: none;
-    }
-    .prediction-indicator svg { width: 15px; height: 15px; stroke-width: 2.8; visibility: hidden; }
-    .inline-result-checkbox:checked + .prediction-indicator {
-      border-color: #7b214c;
-      background: #8f2857;
-      color: #fff;
-      box-shadow: none;
-    }
-    .inline-result-checkbox:checked + .prediction-indicator svg { visibility: visible; }
-    .inline-result-checkbox:focus-visible + .prediction-indicator {
-      outline: 2px solid #76264e;
-      outline-offset: 3px;
-    }
-    @media (hover: hover) {
-      .prediction-toggle:hover .prediction-indicator { border-color: #76264e; }
-    }
-    @media (forced-colors: active) {
-      .prediction-indicator { border-color: ButtonText; }
-      .inline-result-checkbox:checked + .prediction-indicator {
-        forced-color-adjust: none;
-        border-color: Highlight;
-        background: Highlight;
-        color: HighlightText;
-        box-shadow: none;
-      }
-      .inline-result-checkbox:focus-visible + .prediction-indicator { outline-color: Highlight; }
-    }
     input.inline-result-control::placeholder { color: #85757d; font-weight: 750; opacity: 1; }
     .inline-result-control:disabled { cursor: default; opacity: .78; }
     .inline-result-control.is-filled {
@@ -1292,10 +1236,8 @@
     .result-table :is(th, td):nth-child(12),
     .result-table :is(th, td):nth-child(13) { width: 90px; }
     .result-table :is(th, td):nth-child(14) { width: 150px; }
-    .result-table :is(th, td):nth-child(15) { width: 96px; }
-    .sort-button[data-sort-key="waitPrediction"] { gap: 3px; padding-inline: 3px; font-size: 12px; }
-    .result-table :is(th, td):nth-child(16),
-    .result-table :is(th, td):nth-child(17) { width: 82px; }
+    .result-table :is(th, td):nth-child(15),
+    .result-table :is(th, td):nth-child(16) { width: 96px; }
     .result-table th:nth-child(n+12) {
       background: linear-gradient(180deg, rgba(255,238,246,.82), rgba(245,180,211,.72));
     }
@@ -1747,6 +1689,10 @@
     .card-result-field[data-result-key="finalResult"].is-final-waitlist {
       background: #e4d7f2;
     }
+    .result-table tbody tr td.cell-result.is-reserve.is-filled,
+    .card-result-field.is-reserve { background: #ffe1ce; }
+    .is-reserve .inline-result-control.is-filled,
+    .card-result-field.is-reserve label { color: #913b16; }
     .is-final-pass .inline-result-control,
     .is-final-pass .inline-result-control.is-filled { color: #145b3b; }
     .is-final-waitlist .inline-result-control,
@@ -1774,15 +1720,11 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .card-result-field[data-result-key="waitPrediction"] { text-align: center; }
-    .card-result-field[data-result-key="waitPrediction"] label { margin-left: 0; }
-    .card-inline-results .inline-result-control:not(.inline-result-checkbox),
+    .card-inline-results .inline-result-control,
     .card-inline-results .stage1-locked { height: 38px; min-height: 38px; font-size: 12.5px; }
     body.mobile-edition .card-inline-results { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     body.mobile-edition .card-result-field { grid-column: span 2; }
-    body.mobile-edition .card-result-field:nth-child(4),
-    body.mobile-edition .card-result-field:nth-child(5),
-    body.mobile-edition .card-result-field:nth-child(6) { grid-column: span 2; }
+    body.mobile-edition .card-result-field:nth-child(n+4) { grid-column: span 3; }
     body.mobile-edition .list-controls { padding: 11px 108px 11px 11px; }
     body.mobile-edition .list-controls button { min-width: 0; flex: 1; }
     body.mobile-edition .list-controls .top-button { display: none; }
@@ -2154,11 +2096,8 @@
     }
 
     @media (min-width: 900px) {
-      body.mobile-edition .card-inline-results { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-      body.mobile-edition .card-result-field,
-      body.mobile-edition .card-result-field:nth-child(4),
-      body.mobile-edition .card-result-field:nth-child(5),
-      body.mobile-edition .card-result-field:nth-child(6) { grid-column: auto; }
+      body.mobile-edition .card-inline-results { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      body.mobile-edition .card-inline-results .card-result-field { grid-column: auto; }
     }
 
     @media (max-width: 430px) {
@@ -2346,15 +2285,11 @@
         padding: 0;
         border-radius: 0;
       }
-      body.mobile-edition .card-result-field { grid-column: span 2; }
-      body.mobile-edition .card-result-field:nth-child(4),
-      body.mobile-edition .card-result-field:nth-child(5),
-      body.mobile-edition .card-result-field:nth-child(6) { grid-column: span 2; }
       body.mobile-edition .card-result-field label {
         margin-bottom: 3px;
         font-size: 11.5px;
       }
-      body.mobile-edition .card-inline-results .inline-result-control:not(.inline-result-checkbox),
+      body.mobile-edition .card-inline-results .inline-result-control,
       body.mobile-edition .card-inline-results .stage1-locked {
         height: 40px;
         min-height: 40px;
@@ -2499,7 +2434,7 @@
        padding keeps its text centered under the label despite the arrow. */
     body.mobile-edition .card-result-field { display: grid; grid-template-rows: 16px 44px; align-content: start; gap: 4px; }
     body.mobile-edition .card-result-field label { margin: 0; line-height: 16px; }
-    body.mobile-edition .card-inline-results .inline-result-control:not(.inline-result-checkbox),
+    body.mobile-edition .card-inline-results .inline-result-control,
     body.mobile-edition .card-inline-results .stage1-locked { display: block; height: 44px; min-height: 44px; margin: 0; line-height: 44px; }
     body.mobile-edition .card-inline-results .stage1-locked { display: flex; }
     body.mobile-edition .card-inline-results select.inline-result-control {
@@ -3247,18 +3182,13 @@
       { key: 'stage1', label: '1단계 합격', result: true },
       { key: 'finalResult', label: '최종 합격', result: true },
       { key: 'failureReason', label: '불합격 사유', result: true },
-      { key: 'waitPrediction', label: '충원예측 입력', result: true },
       { key: 'firstWait', label: '최초 충원번호', result: true },
       { key: 'finalWait', label: '최종 충원번호', result: true },
     ];
     const RESULT_DEFINITIONS = Object.freeze({
       stage1: { label: '1단계 합격', type: 'select', options: ['', '합격', '불합격'] },
-      finalResult: { label: '최종 합격', type: 'select', options: ['', '합격', '불합격', '충원합격'] },
-      failureReason: { label: '불합격 사유', type: 'select', options: ['', '미응시', '최저미충족', '불합격', '1단계 불합격'] },
-      waitPrediction: {
-        label: '충원예측 입력', type: 'checkbox',
-        help: '최종 합격 칸에 예측값을 입력한 경우 체크합니다.',
-      },
+      finalResult: { label: '최종 합격', type: 'select', options: ['', '합격', '불합격', '충원합격', '예비'] },
+      failureReason: { label: '불합격 사유', type: 'select', options: ['', '미응시', '최저미충족', '불합격', '1단계 불합격', '예비'] },
       firstWait: { label: '최초 충원번호', type: 'rank' },
       finalWait: { label: '최종 충원번호', type: 'rank' },
     });
@@ -5008,7 +4938,7 @@
             const field = makeInlineResultField(record, column.key, false, false);
             if (field.classList.contains('is-filled')) td.classList.add('is-filled');
             if (field.classList.contains('is-locked')) td.classList.add('is-locked');
-            ['is-stage1-pass', 'is-final-pass', 'is-final-waitlist', 'is-not-applicable'].forEach(className => {
+            ['is-stage1-pass', 'is-final-pass', 'is-final-waitlist', 'is-reserve', 'is-not-applicable'].forEach(className => {
               if (field.classList.contains(className)) td.classList.add(className);
             });
             td.append(field);
@@ -5080,7 +5010,7 @@
         );
 
         const inlineResults = makeElement('div', '', 'card-inline-results');
-        ['stage1', 'finalResult', 'failureReason', 'waitPrediction', 'firstWait', 'finalWait'].forEach(key => {
+        RESULT_KEYS.forEach(key => {
           inlineResults.append(makeInlineResultField(record, key, true, false));
         });
         card.append(primary, keys, meta, inlineResults);
@@ -5160,7 +5090,7 @@
         const data = await api('export', { filters, allowEmpty: !hasFilter(filters) });
         const headers = Array.isArray(data.headers) ? data.headers : [];
         const rows = Array.isArray(data.rows) ? data.rows : [];
-        if (headers.length !== 22 || rows.some(row => !Array.isArray(row) || row.length !== 22)) {
+        if (headers.length !== 21 || rows.some(row => !Array.isArray(row) || row.length !== headers.length)) {
           throw new ApiError('INVALID_EXPORT', '엑셀 데이터 형식을 확인할 수 없습니다.');
         }
         const workbook = createXlsxWorkbook(headers, rows);
@@ -5279,7 +5209,7 @@
       const parts = [
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
         '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
-        '<dimension ref="A1:V', String(lastRow), '"/>',
+        '<dimension ref="A1:U', String(lastRow), '"/>',
         '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>',
         '<sheetFormatPr defaultRowHeight="20"/>',
         '<cols>',
@@ -5295,12 +5225,12 @@
       rows.forEach((row, rowIndex) => {
         const excelRow = rowIndex + 2;
         parts.push(`<row r="${excelRow}">`);
-        for (let columnIndex = 0; columnIndex < 22; columnIndex += 1) {
+        for (let columnIndex = 0; columnIndex < headers.length; columnIndex += 1) {
           parts.push(xlsxInlineCell(columnName(columnIndex + 1) + excelRow, row[columnIndex], 2));
         }
         parts.push('</row>');
       });
-      parts.push(`</sheetData><autoFilter ref="A1:V${lastRow}"/>`);
+      parts.push(`</sheetData><autoFilter ref="A1:U${lastRow}"/>`);
       parts.push('<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>');
       parts.push('</worksheet>');
       return parts.join('');
@@ -5475,7 +5405,6 @@
         stage1: record.stage1Locked ? '일괄합산' : String(record.stage1 || ''),
         finalResult: String(record.finalResult || ''),
         failureReason: String(record.failureReason || ''),
-        waitPrediction: Boolean(record.waitPrediction),
         firstWait: String(record.firstWait || ''),
         finalWait: String(record.finalWait || ''),
       };
@@ -5508,11 +5437,6 @@
       const values = {};
       const baseValues = {};
       RESULT_KEYS.forEach(key => {
-        if (key === 'waitPrediction') {
-          values[key] = Boolean(raw.values && raw.values[key]);
-          baseValues[key] = Boolean(raw.baseValues && raw.baseValues[key]);
-          return;
-        }
         values[key] = String(raw.values && raw.values[key] || '');
         baseValues[key] = String(raw.baseValues && raw.baseValues[key] || '');
       });
@@ -5524,6 +5448,14 @@
         .map(key => String(key || ''))
         .filter(key => RESULT_KEYS.includes(key)))];
       if (!changedKeys.length) return null;
+      // An offline draft from the checkbox edition can still contain a prediction.
+      if (raw.values?.waitPrediction === true && values.firstWait.trim() &&
+          changedKeys.some(key => ['firstWait', 'finalResult', 'failureReason'].includes(key))) {
+        values.finalResult = values.failureReason = '예비';
+        for (const key of ['finalResult', 'failureReason']) {
+          if (!changedKeys.includes(key)) changedKeys.push(key);
+        }
+      }
       const record = raw.record && typeof raw.record === 'object'
         ? recoveryRecordSnapshot({ ...raw.record, id: recordId, version: expectedVersion })
         : null;
@@ -5855,24 +5787,24 @@
     }
 
     function applyFinalResultCascade(values, changedKey) {
-      if (changedKey !== 'finalResult') return;
-      if (values.finalResult === '불합격') {
-        if (!values.failureReason) values.failureReason = '불합격';
-        return;
+      if (changedKey === 'failureReason') {
+        if (values.failureReason === '예비') values.finalResult = '예비';
+        else if (values.finalResult === '예비') values.finalResult = values.failureReason ? '불합격' : '';
       }
-      if (values.finalResult === '합격' || values.finalResult === '충원합격') {
-        values.failureReason = '';
-      }
+      if (changedKey !== 'finalResult' && changedKey !== 'failureReason') return;
+      if (values.finalResult === '예비') values.failureReason = '예비';
+      else if (values.failureReason === '예비') values.failureReason = '';
+      if (values.finalResult === '불합격' && !values.failureReason) values.failureReason = '불합격';
+      if (values.finalResult === '합격' || values.finalResult === '충원합격') values.failureReason = '';
     }
 
-    function isAutomaticPredictionWindow(now = Date.now()) {
-      return Number(now) <= Date.parse('2026-12-18T23:59:59.999+09:00');
-    }
-
-    function applyWaitPredictionCascade(values, changedKey, now = Date.now()) {
-      if (changedKey !== 'firstWait' && changedKey !== 'waitPrediction') return;
-      if (isAutomaticPredictionWindow(now) && String(values.firstWait || '').trim()) {
-        values.waitPrediction = true;
+    function applyFirstWaitDefault(values, key, base) {
+      if (key !== 'firstWait' || base.firstWait || base.finalResult || base.failureReason) return;
+      if (values.firstWait.trim() && !values.finalResult && !values.failureReason) {
+        values.finalResult = values.failureReason = '예비';
+      } else if (!values.firstWait.trim() && values.finalResult === '예비') {
+        // A draft typed and erased before blur must not leave an invented result.
+        values.finalResult = values.failureReason = '';
       }
     }
 
@@ -5880,6 +5812,7 @@
       if (!field || field.dataset.resultKey !== 'finalResult') return;
       const targets = [field, field.closest('.cell-result')].filter(Boolean);
       targets.forEach(target => {
+        target.classList.toggle('is-reserve', value === '예비');
         target.classList.remove('is-final-pass', 'is-final-waitlist');
         if (value === '합격') target.classList.add('is-final-pass');
         if (value === '충원합격') target.classList.add('is-final-waitlist');
@@ -5898,6 +5831,7 @@
       if (!field || field.dataset.resultKey !== 'failureReason') return;
       const unavailable = finalResult === '합격' || finalResult === '충원합격';
       [field, field.closest('.cell-result')].filter(Boolean).forEach(target => {
+        target.classList.toggle('is-reserve', finalResult === '예비');
         target.classList.toggle('is-not-applicable', unavailable);
       });
     }
@@ -5931,17 +5865,7 @@
       } else {
         const values = currentResultValues(record);
         let control;
-        if (definition.type === 'checkbox') {
-          control = document.createElement('input');
-          control.type = 'checkbox';
-          control.checked = Boolean(values[key]);
-          control.addEventListener('change', event => {
-            event.stopPropagation();
-            syncResultFieldFilledState(field, control.checked);
-            setDraftValue(record.id, key, control.checked);
-            saveInlineResult(record.id);
-          });
-        } else if (definition.type === 'select') {
+        if (definition.type === 'select') {
           control = document.createElement('select');
           definition.options.forEach(optionValue => control.append(makeOption(optionValue, optionValue || '미입력')));
           control.value = values[key] || '';
@@ -5978,9 +5902,8 @@
             }
           });
         }
-        control.className = 'inline-result-control' + (definition.type === 'checkbox' ? ' inline-result-checkbox' : '') +
-          ((definition.type === 'checkbox' ? control.checked : control.value) ? ' is-filled' : '');
-        syncResultFieldFilledState(field, definition.type === 'checkbox' ? control.checked : Boolean(control.value));
+        control.className = 'inline-result-control' + (control.value ? ' is-filled' : '');
+        syncResultFieldFilledState(field, Boolean(control.value));
         control.dataset.recordId = record.id;
         control.dataset.resultKey = key;
         control.setAttribute('aria-label', `${record.name || ''} ${definition.label}`.trim());
@@ -5992,17 +5915,7 @@
         if (stage1LockedControl) control.title = '1단계 불합격으로 자동 입력됨';
         else if (failureReasonUnavailable) control.title = '합격자에게는 불합격 사유가 적용되지 않음';
         control.addEventListener('click', event => event.stopPropagation());
-        if (definition.type === 'checkbox') {
-          const toggle = makeElement('div', '', 'prediction-toggle');
-          toggle.title = definition.help;
-          const indicator = makeElement('span', '', 'prediction-indicator');
-          indicator.setAttribute('aria-hidden', 'true');
-          indicator.append(makeSvgIcon('<path d="m5 12 4 4L19 7"/>'));
-          toggle.append(control, indicator);
-          field.append(toggle);
-        } else {
-          field.append(control);
-        }
+        field.append(control);
       }
 
       const displayedValues = currentResultValues(record);
@@ -6033,11 +5946,11 @@
         const values = { ...conflict.values };
         const previousStage1 = values.stage1;
         const previousFailureReason = values.failureReason;
-        const previousWaitPrediction = values.waitPrediction;
+        const previousFinalResult = values.finalResult;
         values[key] = value;
         applyStage1Cascade(record, values, key, previousStage1);
         applyFinalResultCascade(values, key);
-        applyWaitPredictionCascade(values, key);
+        applyFirstWaitDefault(values, key, conflict.baseValues);
         if (record.stage1Locked) values.stage1 = '일괄합산';
         if (key === 'stage1' && isStepwiseSelection(record)) {
           ['stage1', 'finalResult', 'failureReason'].forEach(conflictKey => {
@@ -6047,8 +5960,8 @@
         if (values.failureReason !== previousFailureReason && !conflict.changedKeys.includes('failureReason')) {
           conflict.changedKeys.push('failureReason');
         }
-        if (values.waitPrediction !== previousWaitPrediction && !conflict.changedKeys.includes('waitPrediction')) {
-          conflict.changedKeys.push('waitPrediction');
+        if (values.finalResult !== previousFinalResult && !conflict.changedKeys.includes('finalResult')) {
+          conflict.changedKeys.push('finalResult');
         }
         conflict.values = values;
         conflict.updatedAt = Date.now();
@@ -6064,11 +5977,11 @@
         : (inFlight ? { ...inFlight.values } : currentResultValues(record));
       const previousStage1 = values.stage1;
       const previousFailureReason = values.failureReason;
-      const previousWaitPrediction = values.waitPrediction;
+      const previousFinalResult = values.finalResult;
       values[key] = value;
       applyStage1Cascade(record, values, key, previousStage1);
       applyFinalResultCascade(values, key);
-      applyWaitPredictionCascade(values, key);
+      applyFirstWaitDefault(values, key, existing?.baseValues || inFlight?.values || record);
       if (record.stage1Locked) values.stage1 = '일괄합산';
       const changedKeys = new Set(existing ? existing.changedKeys : []);
       changedKeys.add(key);
@@ -6077,7 +5990,7 @@
         changedKeys.add('failureReason');
       }
       if (values.failureReason !== previousFailureReason) changedKeys.add('failureReason');
-      if (values.waitPrediction !== previousWaitPrediction) changedKeys.add('waitPrediction');
+      if (values.finalResult !== previousFinalResult) changedKeys.add('finalResult');
       state.drafts.set(recordId, {
         values,
         baseValues: existing ? existing.baseValues : (inFlight ? inFlight.baseValues : resultValues(record)),
@@ -6105,8 +6018,7 @@
       if (preserveActive && (control === document.activeElement || state.resultPointerActive)) return;
       const key = control.dataset.resultKey;
       if (!key || !(key in values)) return;
-      if (control.type === 'checkbox') control.checked = Boolean(values[key]);
-      else if (control.value !== values[key]) control.value = values[key];
+      if (control.value !== values[key]) control.value = values[key];
       control.classList.toggle('is-filled', Boolean(values[key]));
       const field = control.closest('.result-input-wrap, .card-result-field');
       if (field) {
@@ -7408,13 +7320,13 @@
           }
           else if (action === 'export') resolve({
             ok: true,
-            headers: ['대학구분', '재학여부', '재학년도', '반', '번호', '성명', '대학명', '모집시기', '전형유형', '선발유형', '계열', '전형명', '모집단위', '(원본)평가단위명', '생년월일', '수험번호', '1단계 합격', '최종 합격', '불합격 사유', '충원예측 입력', '최초 충원번호', '최종 충원번호'],
+            headers: ['대학구분', '재학여부', '재학년도', '반', '번호', '성명', '대학명', '모집시기', '전형유형', '선발유형', '계열', '전형명', '모집단위', '(원본)평가단위명', '생년월일', '수험번호', '1단계 합격', '최종 합격', '불합격 사유', '최초 충원번호', '최종 충원번호'],
             rows: window.__demoRows.map(record => [
               record.universityType, record.enrollment, '2027', record.classNo,
               String(record.studentNo || '').padStart(2, '0'), record.name, record.university, '수시',
               record.admissionType, record.selectionType, record.track, record.admissionName,
               record.recruitmentUnit, '', record.birthdate, record.examNo, record.stage1, record.finalResult,
-              record.failureReason, record.waitPrediction, record.firstWait, record.finalWait,
+              record.failureReason, record.firstWait, record.finalWait,
             ]),
             totalMatches: window.__demoRows.length,
             serverTime: new Date().toISOString(),
@@ -7446,9 +7358,9 @@
 
     function demoRows() {
       return [
-        { id:'demo-1',version:'1',rowNumber:2,universityType:'일반대학',enrollment:'재학생',classNo:'3',studentNo:'12',name:'김민준',university:'연세대학교',track:'자연',admissionType:'종합',admissionName:'활동우수형',recruitmentUnit:'경영학과',birthdate:'080315',examNo:'Y20270018',selectionType:'단계별전형',stage1Locked:false,stage1:'합격',finalResult:'',failureReason:'',waitPrediction:false,firstWait:'',finalWait:'' },
-        { id:'demo-2',version:'1',rowNumber:3,universityType:'일반대학',enrollment:'재학생',classNo:'2',studentNo:'7',name:'이서연',university:'고려대학교',track:'인문',admissionType:'교과(학생부)',admissionName:'학교추천',recruitmentUnit:'정치외교학과',birthdate:'080921',examNo:'K20270104',selectionType:'일괄합산',stage1Locked:true,stage1:'일괄합산',finalResult:'합격',failureReason:'',waitPrediction:false,firstWait:'',finalWait:'' },
-        { id:'demo-3',version:'1',rowNumber:4,universityType:'일반대학',enrollment:'졸업생',classNo:'1',studentNo:'3',name:'박도윤',university:'성균관대학교',track:'자연',admissionType:'논술',admissionName:'논술우수',recruitmentUnit:'전자전기공학부',birthdate:'070602',examNo:'S20270077',selectionType:'일괄합산',stage1Locked:true,stage1:'일괄합산',finalResult:'',failureReason:'',waitPrediction:false,firstWait:'12',finalWait:'5' },
+        { id:'demo-1',version:'1',rowNumber:2,universityType:'일반대학',enrollment:'재학생',classNo:'3',studentNo:'12',name:'김민준',university:'연세대학교',track:'자연',admissionType:'종합',admissionName:'활동우수형',recruitmentUnit:'경영학과',birthdate:'080315',examNo:'Y20270018',selectionType:'단계별전형',stage1Locked:false,stage1:'합격',finalResult:'',failureReason:'',firstWait:'',finalWait:'' },
+        { id:'demo-2',version:'1',rowNumber:3,universityType:'일반대학',enrollment:'재학생',classNo:'2',studentNo:'7',name:'이서연',university:'고려대학교',track:'인문',admissionType:'교과(학생부)',admissionName:'학교추천',recruitmentUnit:'정치외교학과',birthdate:'080921',examNo:'K20270104',selectionType:'일괄합산',stage1Locked:true,stage1:'일괄합산',finalResult:'합격',failureReason:'',firstWait:'',finalWait:'' },
+        { id:'demo-3',version:'1',rowNumber:4,universityType:'일반대학',enrollment:'졸업생',classNo:'1',studentNo:'3',name:'박도윤',university:'성균관대학교',track:'자연',admissionType:'논술',admissionName:'논술우수',recruitmentUnit:'전자전기공학부',birthdate:'070602',examNo:'S20270077',selectionType:'일괄합산',stage1Locked:true,stage1:'일괄합산',finalResult:'',failureReason:'',firstWait:'12',finalWait:'5' },
       ];
     }
 

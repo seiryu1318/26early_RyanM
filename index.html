@@ -30,6 +30,8 @@
       --pink-200: #ffc7db;
       --pink-100: #ffe5ef;
       --pink-50: #fff4f8;
+      --reserve-bg: #ffe1ce;
+      --reserve-ink: #913b16;
       --ink: #2e1b25;
       --muted: #715b66;
       --line: rgba(145, 28, 82, .16);
@@ -866,7 +868,12 @@
     .summary-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
     .summary-swatch { width: 12px; height: 6px; border-radius: 2px; }
     .summary-enrolled, .summary-accepted { background: #bc3576; }
-    .summary-reserve { background: #df855e; }
+    .summary-reserve {
+      background: var(--reserve-bg);
+      box-shadow: inset 0 0 0 1px rgba(145,59,22,.46);
+    }
+    .summary-rate-pair .summary-chart-row:last-child :is(.summary-chart-label, strong),
+    .summary-rate-chart .summary-legend > span:last-child { color: var(--reserve-ink); }
     .summary-rate-pair {
       --cohort-width: 32px;
       --summary-columns: calc(var(--summary-label-width) - var(--cohort-width)) minmax(0, 1fr) var(--summary-value-width);
@@ -1713,9 +1720,9 @@
       background: #e4d7f2;
     }
     .result-table tbody tr td.cell-result.is-reserve.is-filled,
-    .card-result-field.is-reserve { background: #ffe1ce; }
+    .card-result-field.is-reserve { background: var(--reserve-bg); }
     .is-reserve .inline-result-control.is-filled,
-    .card-result-field.is-reserve label { color: #913b16; }
+    .card-result-field.is-reserve label { color: var(--reserve-ink); }
     .is-final-pass .inline-result-control,
     .is-final-pass .inline-result-control.is-filled { color: #145b3b; }
     .is-final-waitlist .inline-result-control,
@@ -2636,7 +2643,7 @@
           </div>
           <div id="overallStatsCharts" class="summary-charts">
             <div class="summary-chart" role="group" aria-label="합격·예비 건수 막대그래프">
-              <h3 class="summary-chart-title">합격·예비 건수</h3>
+              <h3 class="summary-chart-title">합격 건수</h3>
               <div class="summary-chart-row"><span class="summary-chart-label">총 합격</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryTotalEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="overallSummaryTotalGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="overallSummaryTotalOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="overallSummaryTotalAccepted">—</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="overallSummaryTotalEnrolled">—</strong></span><span>졸업 <strong id="overallSummaryTotalGraduates">—</strong></span><span class="summary-other-count" id="overallSummaryTotalOtherDetail" hidden>기타 <strong id="overallSummaryTotalOther">—</strong></span></span></div>
               <div class="summary-chart-row"><span class="summary-chart-label">1단계 합격</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryStage1EnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="overallSummaryStage1GraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="overallSummaryStage1OtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="overallSummaryStage1Passed">—</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="overallSummaryStage1Enrolled">—</strong></span><span>졸업 <strong id="overallSummaryStage1Graduates">—</strong></span><span class="summary-other-count" id="overallSummaryStage1OtherDetail" hidden>기타 <strong id="overallSummaryStage1Other">—</strong></span></span></div>
               <div class="summary-chart-row"><span class="summary-chart-label">최초합격</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryInitialEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="overallSummaryInitialGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="overallSummaryInitialOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="overallSummaryInitialTotal">—</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="overallSummaryInitialEnrolled">—</strong></span><span>졸업 <strong id="overallSummaryInitialGraduates">—</strong></span><span class="summary-other-count" id="overallSummaryInitialOtherDetail" hidden>기타 <strong id="overallSummaryInitialOther">—</strong></span></span></div>
@@ -2646,7 +2653,7 @@
               <div class="summary-legend" aria-label="범례"><span><i class="summary-swatch summary-enrolled" aria-hidden="true"></i>재학</span><span><i class="summary-swatch summary-graduates" aria-hidden="true"></i>졸업</span><span id="overallSummaryOtherLegend" hidden><i class="summary-swatch summary-other" aria-hidden="true"></i>기타</span></div>
             </div>
             <div class="summary-chart summary-rate-chart" role="group" aria-label="재학 및 졸업 최종합격률과 예비 비율 막대그래프">
-              <h3 class="summary-chart-title">최종합격률·예비 비율</h3>
+              <h3 class="summary-chart-title">합격률</h3>
               <div class="summary-rate-pair" role="group" aria-labelledby="overallSummaryEnrolledGroup">
                 <span class="summary-rate-cohort" id="overallSummaryEnrolledGroup">재학</span>
                 <div class="summary-chart-row"><span class="summary-chart-label">최종합격</span><div class="summary-chart-track" aria-hidden="true"><span id="overallSummaryEnrolledRateBar" class="summary-chart-fill summary-accepted"></span></div><span class="summary-chart-value"><strong id="overallSummaryEnrolledAcceptanceRate">—</strong></span></div>
@@ -2680,7 +2687,7 @@
           </div>
           <div class="summary-charts">
             <div class="summary-chart" role="group" aria-label="합격·예비 건수 막대그래프">
-              <h3 class="summary-chart-title">합격·예비 건수</h3>
+              <h3 class="summary-chart-title">합격 건수</h3>
               <div class="summary-chart-row"><span class="summary-chart-label">총 합격</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryTotalEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="summaryTotalGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="summaryTotalOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="summaryTotalAccepted">0</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="summaryTotalEnrolled">0</strong></span><span>졸업 <strong id="summaryTotalGraduates">0</strong></span><span class="summary-other-count" id="summaryTotalOtherDetail" hidden>기타 <strong id="summaryTotalOther">0</strong></span></span></div>
               <div class="summary-chart-row"><span class="summary-chart-label">1단계 합격</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryStage1EnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="summaryStage1GraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="summaryStage1OtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="summaryStage1Passed">—</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="summaryStage1Enrolled">—</strong></span><span>졸업 <strong id="summaryStage1Graduates">—</strong></span><span class="summary-other-count" id="summaryStage1OtherDetail" hidden>기타 <strong id="summaryStage1Other">0</strong></span></span></div>
               <div class="summary-chart-row"><span class="summary-chart-label">최초합격</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryInitialEnrolledBar" class="summary-chart-fill summary-enrolled"></span><span id="summaryInitialGraduatesBar" class="summary-chart-fill summary-graduates"></span><span id="summaryInitialOtherBar" class="summary-chart-fill summary-other"></span></div><span class="summary-chart-value"><strong id="summaryInitialTotal">0</strong>건</span><span class="summary-chart-detail"><span>재학 <strong id="summaryInitialEnrolled">0</strong></span><span>졸업 <strong id="summaryInitialGraduates">0</strong></span><span class="summary-other-count" id="summaryInitialOtherDetail" hidden>기타 <strong id="summaryInitialOther">0</strong></span></span></div>
@@ -2690,7 +2697,7 @@
               <div class="summary-legend" aria-label="범례"><span><i class="summary-swatch summary-enrolled" aria-hidden="true"></i>재학</span><span><i class="summary-swatch summary-graduates" aria-hidden="true"></i>졸업</span><span id="summaryOtherLegend" hidden><i class="summary-swatch summary-other" aria-hidden="true"></i>기타</span></div>
             </div>
             <div class="summary-chart summary-rate-chart" role="group" aria-label="재학 및 졸업 최종합격률과 예비 비율 막대그래프">
-              <h3 class="summary-chart-title">최종합격률·예비 비율</h3>
+              <h3 class="summary-chart-title">합격률</h3>
               <div class="summary-rate-pair" role="group" aria-labelledby="summaryEnrolledGroup">
                 <span class="summary-rate-cohort" id="summaryEnrolledGroup">재학</span>
                 <div class="summary-chart-row"><span class="summary-chart-label">최종합격</span><div class="summary-chart-track" aria-hidden="true"><span id="summaryEnrolledRateBar" class="summary-chart-fill summary-accepted"></span></div><span class="summary-chart-value"><strong id="summaryEnrolledAcceptanceRate">—</strong></span></div>

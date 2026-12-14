@@ -869,8 +869,6 @@
     .summary-swatch { width: 12px; height: 6px; border-radius: 2px; }
     .summary-enrolled, .summary-accepted { background: #bc3576; }
     .summary-reserve { background: var(--reserve-bg); }
-    .summary-rate-pair .summary-chart-row:last-child .summary-chart-value strong,
-    .summary-rate-chart .summary-legend > span:last-child { color: var(--reserve-ink); }
     .summary-rate-pair {
       --cohort-width: 32px;
       --summary-columns: calc(var(--summary-label-width) - var(--cohort-width)) minmax(0, 1fr) var(--summary-value-width);
@@ -917,21 +915,21 @@
     .summary-chart-value { text-align: right; white-space: nowrap; }
     .summary-chart-value strong { font-size: 13px; }
     .summary-chart-detail {
-      display: grid;
-      grid-column: 2 / -1;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      width: min(160px, 100%);
-      gap: 8px;
+      /* Center the counts on the track, excluding the total at its right. */
+      display: flex;
+      grid-column: 2;
+      justify-content: center;
+      gap: clamp(8px, 5vw, 42px);
       padding-bottom: 4px;
       color: #795d6a;
       font-size: 10.5px;
       white-space: nowrap;
     }
-    .summary-chart-detail > span { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 3px; align-items: baseline; }
+    .summary-chart-detail > span { display: inline-flex; gap: 4px; align-items: baseline; }
     .summary-chart-detail strong { color: #684250; text-align: right; }
     .summary-chart-detail .summary-other-count { color: #776f7a; }
-    .summary-chart-detail:has(.summary-other-count:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; font-size: 9.5px; }
-    .summary-chart-detail:has(.summary-other-count:not([hidden])) > span { grid-template-columns: auto minmax(0, 1fr); gap: 2px; }
+    .summary-chart-detail:has(.summary-other-count:not([hidden])) { gap: 5px; font-size: 9.5px; }
+    .summary-chart-detail:has(.summary-other-count:not([hidden])) > span { gap: 2px; }
     .summary-chart-axis { margin-top: 1px; }
     .summary-chart-ticks { position: relative; grid-column: 2; display: flex; justify-content: space-between; color: #8e7682; font-size: 10px; font-variant-numeric: tabular-nums; }
     .summary-chart-ticks > :nth-child(2) { position: absolute; left: var(--summary-midpoint, 50%); transform: translateX(-50%); }
@@ -953,7 +951,16 @@
         --summary-columns: var(--summary-label-width) minmax(0, 1fr) var(--summary-value-width) var(--summary-cohort-width);
       }
       body.pc-edition .summary-chart .summary-chart-row { min-height: 0; }
-      body.pc-edition .summary-chart-detail { grid-column: 4; width: auto; padding-bottom: 0; }
+      body.pc-edition .summary-chart-detail {
+        display: grid;
+        grid-column: 4;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding-bottom: 0;
+      }
+      body.pc-edition .summary-chart-detail > span { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 3px; }
+      body.pc-edition .summary-chart-detail:has(.summary-other-count:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+      body.pc-edition .summary-chart-detail:has(.summary-other-count:not([hidden])) > span { grid-template-columns: auto minmax(0, 1fr); gap: 2px; }
       /* Separate the two cohort pairs while keeping both axes level. */
       body.pc-edition .summary-rate-chart {
         grid-template-rows: max-content calc(2 * var(--summary-row-height)) calc(3 * var(--summary-row-height)) max-content;
@@ -998,36 +1005,7 @@
       row-gap: 14px;
     }
     body.mobile-edition .summary-chart-row { min-height: 44px; }
-    body.mobile-edition .summary-chart-detail {
-      grid-column: 2;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      width: 100%;
-      gap: clamp(4px, 1.5vw, 12px);
-      font-size: clamp(10px, 2.8vw, 12px);
-    }
-    body.mobile-edition .summary-chart-detail:has(.summary-other-count:not([hidden])) {
-      grid-column: 2 / -1;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    body.mobile-edition .summary-chart-detail > span {
-      display: inline-flex;
-      align-items: baseline;
-      justify-content: center;
-      min-width: 0;
-      gap: 4px;
-    }
-    @media (min-width: 480px) {
-      body.mobile-edition .summary-chart-detail {
-        grid-template-columns: repeat(2, max-content);
-        justify-content: center;
-        column-gap: clamp(20px, 5vw, 42px);
-      }
-      body.mobile-edition .summary-chart-detail:has(.summary-other-count:not([hidden])) {
-        grid-column: 2;
-        grid-template-columns: repeat(3, max-content);
-      }
-      body.mobile-edition .summary-chart-detail > span { min-width: 55px; }
-    }
+    body.mobile-edition .summary-chart-detail { font-size: clamp(10px, 2.8vw, 12px); }
     body.mobile-edition .summary-rate-chart .summary-chart-row { min-height: 30px; }
     body.mobile-edition :is(.field label, .card-result-field label, .keydata-box > small, .card-meta .meta-row small) { text-align: center; margin-inline: 0; }
     .results-actions .small-button { min-height: 38px; padding: 0 12px; color: var(--pink-800); }

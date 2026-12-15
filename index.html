@@ -815,6 +815,7 @@
       background: linear-gradient(126deg, rgba(255,255,255,.58), rgba(255,236,245,.49) 60%, rgba(244,190,216,.45));
     }
     .results-bar {
+      --expanded-summary-height: 550px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -826,7 +827,7 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,.94);
     }
     .results-count { min-width: 0; color: #553642; font-size: 12px; letter-spacing: -.02em; }
-    .results-summary { flex: 1; min-width: 0; }
+    .results-bar > .results-count { flex: 1; min-width: 0; }
     .summary-toolbar-title { display: inline-flex; align-items: center; flex-shrink: 0; gap: 6px; margin: 0; color: #8d315b; font-size: 13px; font-weight: 850; }
     .summary-toolbar-title .button-icon { width: 16px; height: 16px; }
     .summary-disclosure {
@@ -934,23 +935,43 @@
     .summary-chart-ticks { position: relative; grid-column: 2; display: flex; justify-content: space-between; color: #8e7682; font-size: 10px; font-variant-numeric: tabular-nums; }
     .summary-chart-ticks > :nth-child(2) { position: absolute; left: var(--summary-midpoint, 50%); transform: translateX(-50%); }
     .summary-rate-chart .summary-chart-row { min-height: 34px; }
-    @media (min-width: 1181px) {
+    @media (min-width: 820px) {
+      body.pc-edition .results-bar { --expanded-summary-height: 317px; }
       body.pc-edition .summary-charts {
-        --summary-cohort-width: 112px;
-        --summary-row-height: 27px;
-        --summary-cohort-column: calc(var(--summary-cohort-width) + var(--summary-column-gap));
-        /* Allocate the extra cohort column to the count chart so both tracks have equal widths. */
-        grid-template-columns: minmax(0, calc((100% - var(--summary-panel-gap) + var(--summary-cohort-column)) / 2)) minmax(0, 1fr);
+        --summary-row-height: 40px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;
       }
       body.pc-edition .summary-chart {
         display: grid;
         grid-template-rows: max-content repeat(5, var(--summary-row-height)) max-content;
       }
+      body.pc-edition .summary-chart .summary-chart-row { min-height: 0; }
+      /* Separate the two cohort pairs while keeping both axes level. */
+      body.pc-edition .summary-rate-chart {
+        grid-template-rows: max-content calc(2 * var(--summary-row-height)) calc(3 * var(--summary-row-height)) max-content;
+      }
+      body.pc-edition .summary-rate-chart .summary-rate-pair + .summary-rate-pair {
+        margin-top: var(--summary-row-height);
+      }
+    }
+    @media (min-width: 820px) and (max-width: 1180px) {
+      /* Align rate bars with the upper line of each two-line count row. */
+      body.pc-edition .summary-rate-pair .summary-chart-row,
+      body.pc-edition .summary-rate-cohort { margin-bottom: 20px; }
+    }
+    @media (min-width: 1181px) {
+      body.pc-edition .results-bar { --expanded-summary-height: 252px; }
+      body.pc-edition .summary-charts {
+        --summary-cohort-width: 112px;
+        --summary-row-height: 27px;
+        --summary-cohort-column: calc(var(--summary-cohort-width) + var(--summary-column-gap));
+        /* Allocate the extra cohort column to the count chart so both tracks have equal widths. */
+        grid-template-columns: minmax(0, calc((100% - var(--summary-panel-gap) + var(--summary-cohort-column)) / 2)) minmax(0, 1fr);
+      }
       body.pc-edition .summary-chart:not(.summary-rate-chart) {
         --summary-columns: var(--summary-label-width) minmax(0, 1fr) var(--summary-value-width) var(--summary-cohort-width);
       }
-      body.pc-edition .summary-chart .summary-chart-row { min-height: 0; }
       body.pc-edition .summary-chart-detail {
         display: grid;
         grid-column: 4;
@@ -961,30 +982,43 @@
       body.pc-edition .summary-chart-detail > span { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 3px; }
       body.pc-edition .summary-chart-detail:has(.summary-other-count:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
       body.pc-edition .summary-chart-detail:has(.summary-other-count:not([hidden])) > span { grid-template-columns: auto minmax(0, 1fr); gap: 2px; }
-      /* Separate the two cohort pairs while keeping both axes level. */
-      body.pc-edition .summary-rate-chart {
-        grid-template-rows: max-content calc(2 * var(--summary-row-height)) calc(3 * var(--summary-row-height)) max-content;
-      }
-      body.pc-edition .summary-rate-chart .summary-rate-pair + .summary-rate-pair {
-        margin-top: var(--summary-row-height);
-      }
     }
     .results-actions { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }
     body.pc-edition .results-bar { position: relative; }
     body.pc-edition .results-actions { position: absolute; top: 11px; right: 18px; }
     body.pc-edition .summary-heading { padding-right: 172px; }
-    @media (max-width: 760px), (max-height: 620px) {
-      body.pc-edition .summary-disclosure { display: flex; justify-content: flex-start; max-width: calc(100% - 172px); }
-      body.pc-edition .summary-toolbar-title { display: none; }
-      body.pc-edition .summary-heading { padding-right: 0; }
-      body.pc-edition .results-summary[open] .results-count { padding-top: 8px; }
+    body.pc-compact-stats .summary-disclosure {
+      display: flex;
+      position: absolute;
+      left: 10px;
+      top: 11px;
+      white-space: nowrap;
     }
-    @media (max-width: 480px) {
-      body.pc-edition .summary-disclosure { max-width: calc(100% - 48px); }
+    body.pc-compact-stats .results-bar .summary-toolbar-title { display: none; }
+    body.pc-compact-stats .results-bar .summary-heading {
+      min-height: 36px;
+      margin: 0;
+      padding-left: 128px;
+      gap: 6px clamp(10px, 1.6vw, 20px);
+    }
+    body.pc-compact-stats .results-summary[open] .summary-charts { margin-top: 8px; }
+    @media (max-width: 890px) {
+      body.pc-compact-stats .results-bar:not(:has(.results-summary[open])) .summary-cohorts { display: none; }
+      body.pc-compact-stats .results-bar .summary-cohorts { order: 1; flex-basis: 100%; }
+    }
+    @media (max-width: 680px) {
+      body.pc-compact-stats .results-bar .summary-heading { padding-right: 48px; }
       body.pc-edition .export-button { width: 36px; padding: 0 !important; }
       body.pc-edition .export-button span { display: none; }
     }
-    body.mobile-edition .results-summary[open] .results-count { padding: 8px 0 5px; }
+    @media (max-width: 530px) {
+      body.pc-compact-stats .results-bar .summary-heading {
+        padding: 42px 0 0;
+        justify-content: space-between;
+      }
+    }
+    body.mobile-edition .results-summary[open] { padding-bottom: 5px; }
+    body.mobile-edition .results-summary[open] .summary-heading { padding-top: 8px; }
     body.mobile-edition .summary-heading {
       display: grid;
       grid-template-columns: repeat(4, max-content);
@@ -1859,8 +1893,8 @@
     @media (max-width: 620px) {
       body.pc-edition { --topbar-height: 60px; }
       body.pc-edition main { width: calc(100% - 20px); padding-top: calc(var(--topbar-height) + 18px); }
-      body.pc-edition .primary-search { grid-template-columns: 1fr; }
-      body.pc-edition .primary-search .search-button { grid-column: 1; }
+      body.pc-edition .primary-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      body.pc-edition .primary-search .search-button { grid-column: 1 / -1; }
       body.pc-edition .detail-filters { grid-template-columns: 1fr; }
       body.pc-edition .sync-pill span:last-child { display: none; }
     }
@@ -1885,6 +1919,9 @@
     body.pc-edition.has-searched.pc-short-viewport .search-panel {
       position: relative;
       top: auto;
+    }
+    body.pc-edition.pc-short-viewport .results-section {
+      scroll-margin-top: calc(var(--topbar-height) + var(--sticky-search-gap));
     }
     body.pc-edition.has-searched.pc-short-viewport .results-bar {
       top: calc(var(--topbar-height) + var(--sticky-search-gap));
@@ -2003,6 +2040,14 @@
       background: linear-gradient(180deg, rgba(255,255,255,.94), rgba(255,232,243,.9));
       box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 6px 14px rgba(88,20,52,.08);
       backdrop-filter: blur(16px);
+    }
+    /* Expanded graphs should scroll out of the way in a constrained window. */
+    body.pc-compact-stats.has-searched .results-bar:has(.results-summary[open]) {
+      position: relative;
+      top: auto;
+    }
+    body.pc-compact-stats .results-section:has(.results-summary[open]) .table-wrap {
+      overscroll-behavior-y: auto;
     }
 
     body.mobile-edition:not(.has-searched) main {
@@ -2651,9 +2696,9 @@
 
     <section id="resultsSection" class="results-section glass-panel" aria-label="검색 결과" hidden>
       <div class="results-bar">
+        <div id="resultsCount" class="results-count" aria-live="polite" aria-label="검색 결과 집계">
         <details id="summaryDisclosure" class="results-summary">
           <summary class="summary-disclosure"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 15v-4M12 15V5M17 15v-7"/></svg><span class="summary-mobile-label">합격률 통계</span><span class="summary-pc-label summary-pc-open">통계 펼치기</span><span class="summary-pc-label summary-pc-close">통계 접기</span><svg class="button-icon summary-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary>
-        <div id="resultsCount" class="results-count" aria-live="polite" aria-label="검색 결과 집계">
           <div class="summary-heading">
             <h2 class="summary-toolbar-title"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 15v-4M12 15V5M17 15v-7"/></svg>통계</h2>
             <span class="summary-basic">지원 <span><strong id="summaryApplications">0</strong>건</span></span>
@@ -2688,8 +2733,8 @@
               <div class="summary-legend" aria-label="비율 범례"><span><i class="summary-swatch summary-accepted" aria-hidden="true"></i>최종합격</span><span><i class="summary-swatch summary-reserve" aria-hidden="true"></i>예비</span></div>
             </div>
           </div>
-        </div>
         </details>
+        </div>
         <div class="results-actions">
           <button id="exportButton" class="small-button export-button" type="button" aria-label="지원 명단 다운로드" title="지원 명단 다운로드" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
@@ -6414,26 +6459,34 @@
     }
 
     function updateStickySearchMetrics() {
-      const resultBarHeight = Math.ceil(elements.resultsBar?.getBoundingClientRect().height || 0);
-      if (resultBarHeight > 0 && document.documentElement.style.getPropertyValue('--sticky-results-bar-height') !== `${resultBarHeight}px`) {
-        document.documentElement.style.setProperty('--sticky-results-bar-height', `${resultBarHeight}px`);
-      }
       const isActive = document.body.classList.contains('has-searched');
       const height = isActive && elements.searchPanel
         ? Math.ceil(elements.searchPanel.getBoundingClientRect().height)
         : 0;
       document.documentElement.style.setProperty('--sticky-search-height', `${height}px`);
-      const rootStyle = getComputedStyle(document.documentElement);
+      if (EDITION !== 'pc') return;
+      if (!isActive) {
+        document.body.classList.remove('pc-short-viewport', 'pc-compact-stats');
+        elements.summaryDisclosure.open = true;
+        return;
+      }
+      const rootStyle = getComputedStyle(elements.resultsBar);
       const cssPixels = (name, fallback) => Number.parseFloat(rootStyle.getPropertyValue(name)) || fallback;
       const reservedHeight = cssPixels('--topbar-height', 68)
         + cssPixels('--sticky-search-gap', 12)
-        + cssPixels('--sticky-results-bar-height', 58)
         + 28;
-      const tableRoom = window.innerHeight - height - reservedHeight;
-      document.body.classList.toggle(
-        'pc-short-viewport',
-        EDITION === 'pc' && isActive && tableRoom < 240
-      );
+      const available = window.innerHeight - height - reservedHeight;
+      // Reserve the header, six rows and the horizontal scrollbar. Comparing
+      // against the expanded layout avoids a resize loop after collapsing.
+      const compact = window.innerWidth <= 760 || available < cssPixels('--expanded-summary-height', 550) + 360;
+      if (document.body.classList.contains('pc-compact-stats') !== compact) {
+        document.body.classList.toggle('pc-compact-stats', compact);
+        elements.summaryDisclosure.open = !compact;
+      }
+      const stickyHeight = compact && elements.summaryDisclosure.open
+        ? 0 : Math.ceil(elements.resultsBar.getBoundingClientRect().height);
+      document.documentElement.style.setProperty('--sticky-results-bar-height', `${stickyHeight}px`);
+      document.body.classList.toggle('pc-short-viewport', available - stickyHeight < 240);
     }
 
     function updateMobileSearchSummary(filters = state.lastFilters || {}) {
@@ -6476,7 +6529,13 @@
       }
       requestAnimationFrame(() => {
         updateStickySearchMetrics();
-        if (active && !wasActive) window.scrollTo({ top: 0, behavior: 'auto' });
+        if (active && !wasActive) {
+          if (document.body.classList.contains('pc-short-viewport')) {
+            elements.resultsSection.scrollIntoView({ block: 'start', behavior: 'auto' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }
+        }
       });
     }
 
@@ -7434,10 +7493,10 @@
 
     function setupSummaryDisclosure() {
       if (EDITION !== 'pc') { elements.summaryDisclosure.open = false; return; }
-      const compact = window.matchMedia('(max-width: 760px), (max-height: 620px)');
-      elements.summaryDisclosure.open = !compact.matches;
-      // React only when a breakpoint is crossed, not on every resize pixel.
-      compact.addEventListener('change', event => { elements.summaryDisclosure.open = !event.matches; });
+      // Keep the live counts visible even when only the charts are folded.
+      elements.summaryDisclosure.before(elements.resultsCount.querySelector('.summary-heading'));
+      elements.summaryDisclosure.open = true;
+      elements.summaryDisclosure.addEventListener('toggle', updateStickySearchMetrics);
     }
 
     function init() {

@@ -809,6 +809,43 @@
       box-shadow: inset 0 0 0 1px rgba(187,27,102,.12);
     }
 
+    #universitySuggestions {
+      width: min(306px, calc(100vw - 40px));
+      max-height: none;
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid #f2d7e4;
+    }
+    body.mobile-edition #universitySuggestions {
+      width: min(306px, calc(100vw - 36px));
+      left: auto;
+      right: 0;
+      transform: none;
+    }
+    @media (min-width: 600px) {
+      body.mobile-edition #universitySuggestions { left: 0; right: auto; }
+    }
+    @media (max-width: 960px) {
+      body.pc-edition #universitySuggestions { left: auto; right: 0; transform: none; }
+    }
+    #universitySuggestions { -webkit-tap-highlight-color: transparent; }
+    .university-choices { padding: 5px; max-height: min(248px, 33vh); overflow-y: auto; overscroll-behavior: contain; }
+    .university-choice { display: flex; align-items: center; border-radius: 10px; color: #432738; }
+    .university-choice:hover, .university-choice.is-active { background: #faeaf2; }
+    .university-choice:has(:checked) { background: #f9dfec; color: var(--pink-900); }
+    #universitySuggestions .suggestion-item { min-height: 42px; padding: 8px 6px 8px 1px; flex: 1; color: inherit; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+    #universitySuggestions .suggestion-item:hover { background: transparent; box-shadow: none; }
+    #universitySuggestions label { margin: 0; width: auto; display: flex; align-items: center; justify-content: center; min-height: 42px; min-width: 40px; gap: 7px; cursor: pointer; color: #772446; white-space: nowrap; }
+    #universitySuggestions input[type=checkbox] {
+      appearance: auto; width: 17px; height: 17px; padding: 0; margin: 0; accent-color: #a11253; cursor: pointer;
+    }
+    .university-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px 6px 16px; border-top: 1px solid #efd3e0; background: #fff4f9; }
+    .university-apply { border: none; background: #9c124e; color: white; border-radius: 10px; font-size: 13px; font-weight: 750; min-height: 38px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+    .university-apply:disabled { background: #ecdbe3; color: #775767; cursor: default; }
+    #universityInput.has-picks { background: #fff0f6; box-shadow: inset 0 0 0 1px #da7fa9; color: #921346; }
     .results-section {
       margin-top: 22px;
       overflow: clip;
@@ -2578,8 +2615,8 @@
           </div>
           <div class="field autocomplete-field">
             <label for="universityInput">대학명</label>
-            <input id="universityInput" name="university" type="search" autocomplete="off" placeholder="대학명" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="universitySuggestions">
-            <div id="universitySuggestions" class="suggestions" role="listbox" hidden></div>
+            <input id="universityInput" name="university" type="search" autocomplete="off" placeholder="대학명" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="universitySuggestions" aria-haspopup="dialog">
+            <div id="universitySuggestions" class="suggestions" role="dialog" aria-label="대학 선택" hidden></div>
           </div>
           <div class="field autocomplete-field">
             <label for="admissionInput">전형명</label>
@@ -3267,7 +3304,7 @@
     const WAIT_RANK_MAX_LENGTH = 40;
     const FILTER_KEYS = Object.freeze([
       'university', 'name', 'admissionName', 'recruitmentUnit', 'universityType',
-      'enrollment', 'classNo', 'admissionType', 'includeCampuses',
+      'enrollment', 'classNo', 'admissionType', 'includeCampuses', 'universityList',
     ]);
 
     const state = {
@@ -4030,7 +4067,8 @@
       const name = elements.nameInput.value.trim();
       const admissionName = elements.admissionInput.value.trim();
       return {
-        university,
+        university: pickedUniversities.size ? '' : university,
+        universityList: [...pickedUniversities].sort().join('|'),
         name,
         admissionName,
         recruitmentUnit: elements.recruitmentUnitInput.value.trim(),
@@ -4188,7 +4226,7 @@
       const globalIndex = state.textSuggestionIndexes[key] || [];
       if (key !== 'admissionName' && key !== 'recruitmentUnit') return globalIndex;
       const typedUniversity = elements.universityInput.value.trim();
-      if (!typedUniversity || !state.universityContextIndexes.length) return globalIndex;
+      if ((!typedUniversity && !pickedUniversities.size) || !state.universityContextIndexes.length) return globalIndex;
 
       const canonical = canonicalUniversityName(typedUniversity, state.universities);
       const normalized = normalizeUniversityTerm(canonical);
@@ -4208,6 +4246,7 @@
           if (primary) contexts = [primary];
         }
       }
+      if (pickedUniversities.size) contexts = state.universityContextIndexes.filter(item => pickedUniversities.has(item.university));
       if (!contexts.length) return globalIndex;
       const seen = new Set();
       const combined = [];
@@ -4266,7 +4305,7 @@
       state.universitySuggestionCache.clear();
     }
 
-    function localUniversitySuggestions(query, limit = 12) {
+    function localUniversitySuggestions(query, limit = Infinity) {
       const normalizedQuery = normalizeUniversityTerm(query);
       if (!normalizedQuery) return [];
       const queryFamily = universityFamilyKey(query);
@@ -4369,13 +4408,9 @@
     }
 
     async function universitySuggestions(query) {
-      const rawQuery = String(query || '').trim();
       const normalizedQuery = normalizeUniversityTerm(query);
       if ([...normalizedQuery].length < 2) return [];
       if (state.universitySearchIndex.length) return localUniversitySuggestions(query);
-      // A fully typed university name is already usable as an exact search key.
-      // Do not start a large metadata request just to echo the same text.
-      if (/대학교(?:\([^)]*\))?$/.test(normalizedQuery)) return [rawQuery];
       if (state.metaPromise) {
         // 동일한 cold rows cache를 두 실행이 동시에 만들지 않게 현재 인덱스
         // 초기화를 공유합니다. 로그인 직후 시작 지연 자체는 짧게 유지합니다.
@@ -4392,7 +4427,7 @@
         .then(data => {
           const names = [...new Set((Array.isArray(data.suggestions) ? data.suggestions : [])
             .map(value => String(value || '').trim())
-            .filter(Boolean))].slice(0, 12);
+            .filter(Boolean))];
           state.universitySuggestionCache.set(normalizedQuery, names);
           while (state.universitySuggestionCache.size > 24) {
             state.universitySuggestionCache.delete(state.universitySuggestionCache.keys().next().value);
@@ -4413,10 +4448,20 @@
     async function canonicalizeUniversityInputs(signal) {
       const input = elements.universityInput;
       const typedValue = input.value.trim();
-      if (!typedValue) return;
-      if (signal && signal.aborted) throw abortError();
+      if (!typedValue || pickedUniversities.size) return;
+      if (!state.universitySearchIndex.length && !universityIsCampus(typedValue)) await loadMeta();
+      if (input.value.trim() !== typedValue || signal?.aborted) return;
       const candidates = state.universities;
       let canonical = canonicalUniversityName(typedValue, candidates);
+      const matches = universityIsCampus(typedValue) ? [] : await universitySuggestions(typedValue);
+      if (input.value.trim() !== typedValue || signal?.aborted || pickedUniversities.size) return;
+      if (matches.length && !matches.includes(canonical)) {
+        if (matches.length === 1) canonical = matches[0];
+        else {
+          setUniversityPicks(matches);
+          return;
+        }
+      }
       if (!candidates.length && canonical === typedValue) {
         const campusMatch = typedValue.match(/^(.*?)(\s*[（(][^）)]*[）)])$/);
         const base = (campusMatch ? campusMatch[1] : typedValue).trim();
@@ -5627,7 +5672,9 @@
 
     function applyFilterSnapshot(filters) {
       const values = normalizeFilterSnapshot(filters);
-      elements.universityInput.value = values.university;
+      const names = values.universityList.split('|').filter(Boolean);
+      elements.universityInput.value = values.university || (names.length === 1 ? names[0] : '');
+      setUniversityPicks(names);
       elements.nameInput.value = values.name;
       elements.admissionInput.value = values.admissionName;
       elements.recruitmentUnitInput.value = values.recruitmentUnit;
@@ -6500,6 +6547,10 @@
       add(filters.classNo ? `${filters.classNo}반` : '');
       add(filters.name);
       add(filters.university);
+      if (filters.universityList) {
+        const names = filters.universityList.split('|');
+        add(names.length === 1 ? names[0] : names[0] + ' 외 ' + (names.length - 1) + '곳');
+      }
       add(filters.admissionName);
       add(filters.recruitmentUnit);
       add(filters.universityType);
@@ -6562,6 +6613,7 @@
       if (state.searchController) state.searchController.abort();
       setSearchBusy(false);
       elements.searchForm.reset();
+      setUniversityPicks([]);
       state.records = [];
       state.drafts.clear();
       state.inFlightDrafts.clear();
@@ -6896,6 +6948,169 @@
       prepare?.();
       if (button.form.requestSubmit) button.form.requestSubmit(button);
       else button.click();
+    }
+
+    const pickedUniversities = new Set();
+
+    function setUniversityPicks(names) {
+      pickedUniversities.clear();
+      names.forEach(name => pickedUniversities.add(name));
+      state.textSuggestionCache.clear();
+      const input = elements.universityInput;
+      input.classList.toggle('has-picks', !!names.length);
+      input.title = names.join(', ');
+      const label = document.querySelector('label[for="universityInput"]');
+      label.textContent = names.length ? '대학명 · ' + names.length + '곳 선택' : '대학명';
+      input.placeholder = names.length ? names[0] + (names.length > 1 ? ' 외 ' + (names.length - 1) + '곳' : '') : '대학명';
+    }
+
+    function setupUniversityPicker(input, panel) {
+      let sequence = 0, timer, active = -1, pending = 0;
+      let names = [];
+      const field = input.parentElement;
+      const list = makeElement('div', '', 'university-choices');
+      const footer = makeElement('div', '', 'university-actions');
+      let applied = false;
+      elements.searchForm.addEventListener('submit', () => { applied = true; close(); });
+      elements.mobileSearchButton.addEventListener('click', () => { applied = true; close(); });
+      const allLabel = makeElement('label');
+      const all = makeElement('input');
+      all.type = 'checkbox';
+      const allText = makeElement('span');
+      allLabel.append(all, allText);
+      const apply = makeElement('button', '', 'university-apply');
+      apply.type = 'button';
+      footer.append(allLabel, apply);
+      panel.append(list, footer);
+
+      function close() {
+        clearTimeout(timer);
+        sequence++;
+        pending = 0;
+        active = -1;
+        input.removeAttribute('aria-activedescendant');
+        input.setAttribute('aria-expanded', 'false');
+        panel.hidden = true;
+      }
+      function refresh() {
+        const count = names.filter(name => pickedUniversities.has(name)).length;
+        all.checked = count > 0 && count === names.length;
+        all.indeterminate = count > 0 && count < names.length;
+        allText.textContent = all.checked ? '모두 해제' : '모두 선택';
+        apply.disabled = !pickedUniversities.size;
+        apply.textContent = '선택한 ' + pickedUniversities.size + '곳 검색';
+        [...list.children].forEach((row, i) => {
+          row.querySelector('input').checked = pickedUniversities.has(names[i]);
+        });
+      }
+      function toggle(index, checked) {
+        applied = false;
+        const next = new Set(pickedUniversities);
+        const targets = index < 0 ? names : [names[index]];
+        targets.forEach(name => checked ? next.add(name) : next.delete(name));
+        setUniversityPicks([...next]);
+        refresh();
+      }
+      function choose(name) {
+        setUniversityPicks([]);
+        input.value = name;
+        input.focus({ preventScroll: true });
+        close();
+      }
+      function highlight(index) {
+        if (!names.length) return;
+        active = (index + names.length) % names.length;
+        [...list.children].forEach((row, i) => row.classList.toggle('is-active', i === active));
+        const row = list.children[active];
+        input.setAttribute('aria-activedescendant', row.querySelector('input').id);
+        row.scrollIntoView({ block: 'nearest' });
+      }
+      async function show(id) {
+        const query = input.value.trim();
+        const matches = await universitySuggestions(query).catch(() => []);
+        if (id !== sequence || query !== input.value.trim() || !field.contains(document.activeElement)) return;
+        names = [...new Set([...matches, ...pickedUniversities])];
+        list.replaceChildren();
+        active = -1;
+        input.removeAttribute('aria-activedescendant');
+        names.forEach((name, i) => {
+          const row = makeElement('div', '', 'university-choice');
+          const label = makeElement('label');
+          const box = makeElement('input');
+          box.type = 'checkbox';
+          box.id = 'university-pick-' + i;
+          box.setAttribute('aria-label', name);
+          box.addEventListener('change', () => toggle(i, box.checked));
+          label.append(box);
+          const button = makeElement('button', name, 'suggestion-item');
+          button.type = 'button';
+          button.tabIndex = -1;
+          button.addEventListener('click', () => choose(name));
+          row.append(label, button);
+          list.append(row);
+        });
+        refresh();
+        panel.hidden = !names.length;
+        input.setAttribute('aria-expanded', String(!panel.hidden));
+        list.scrollTop = 0;
+        if (pending) highlight(pending < 0 ? names.length - 1 : 0);
+        pending = 0;
+      }
+      function schedule(delay = 0) {
+        clearTimeout(timer);
+        const id = ++sequence;
+        timer = setTimeout(() => show(id), delay);
+      }
+      all.addEventListener('change', () => toggle(-1, all.checked));
+      apply.addEventListener('click', () => {
+        applied = true;
+        close();
+        requestManualSearch();
+      });
+      panel.addEventListener('mousedown', event => event.preventDefault());
+      panel.addEventListener('focusin', () => {
+        active = -1;
+        input.removeAttribute('aria-activedescendant');
+      });
+      input.addEventListener('focus', () => schedule());
+      input.addEventListener('click', () => { if (panel.hidden) schedule(); });
+      input.addEventListener('input', event => {
+        if (applied || !input.value.trim()) setUniversityPicks([]);
+        applied = false;
+        close();
+        if (!event.isComposing) schedule(30);
+      });
+      input.addEventListener('compositionstart', close);
+      input.addEventListener('compositionend', () => schedule());
+      input.enterKeyHint = 'search';
+      field.addEventListener('keydown', event => {
+        if (event.isComposing || event.keyCode === 229) return;
+        if (event.key === 'Escape' && !panel.hidden) {
+          event.preventDefault();
+          input.focus();
+          close();
+        } else if (event.target === input && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+          event.preventDefault();
+          const delta = event.key === 'ArrowDown' ? 1 : -1;
+          if (panel.hidden) { pending = delta; schedule(); }
+          else highlight(active < 0 && delta < 0 ? names.length - 1 : active + delta);
+        } else if (event.target === input && event.key === ' ' && active >= 0) {
+          event.preventDefault();
+          toggle(active, !pickedUniversities.has(names[active]));
+        } else if (event.target === input) {
+          submitOnEnter(event, elements.desktopSearchButton, () => {
+            if (active >= 0 && !pickedUniversities.size) choose(names[active]);
+            else close();
+          });
+        }
+      });
+      document.addEventListener('pointerdown', event => {
+        if (!field.contains(event.target)) close();
+      }, true);
+      field.addEventListener('focusout', () => setTimeout(() => {
+        if (!field.contains(document.activeElement)) close();
+      }, 140));
+      elements.searchForm.addEventListener('reset', () => { applied = false; close(); });
     }
 
     function setupAutocomplete(input, panel, {
@@ -7512,7 +7727,7 @@
         state.searchPanelObserver.observe(elements.resultsBar);
       }
       window.addEventListener('resize', updateStickySearchMetrics, { passive: true });
-      setupAutocomplete(elements.universityInput, $('universitySuggestions'));
+      setupUniversityPicker(elements.universityInput, $('universitySuggestions'));
       setupAutocomplete(elements.nameInput, $('nameSuggestions'), {
         minimumLength: 1,
         debounceMs: 35,

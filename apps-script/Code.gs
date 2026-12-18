@@ -13,7 +13,6 @@ const CONFIG = Object.freeze({
   firstDataRow: 2,
   totalColumns: 21,
   maxSearchResults: 250,
-  maxSuggestions: 12,
   lockWaitMs: 20000,
   rowsCacheLockWaitMs: 6000,
   rowsCachePrefix: 'admissions-rows-v8',
@@ -83,7 +82,7 @@ const WAIT_RANK_MAX_LENGTH = 40;
 const SEARCH_FILTER_KEYS = Object.freeze([
   'university', 'name', 'admissionName', 'recruitmentUnit', 'universityType', 'enrollment', 'classNo',
   'detailName', 'detailUniversity', 'track', 'admissionType', 'detailAdmissionName',
-  'includeCampuses',
+  'includeCampuses', 'universityList',
 ]);
 const SEARCH_VALUE_FILTER_KEYS = Object.freeze(
   SEARCH_FILTER_KEYS.filter(key => key !== 'includeCampuses')
@@ -467,8 +466,7 @@ function getUniversitySuggestions_(query) {
       return source.isCampus && source.alias === requested.alias &&
         source.campusAlias === requested.campusAlias;
     })
-    .sort((left, right) => rank(left) - rank(right) || left.localeCompare(right, 'ko'))
-    .slice(0, CONFIG.maxSuggestions);
+    .sort((left, right) => rank(left) - rank(right) || left.localeCompare(right, 'ko'));
 
   return { ok: true, suggestions, serverTime: new Date().toISOString() };
 }
@@ -478,7 +476,7 @@ function search_(rawFilters, properties, allowEmpty) {
   if (!hasSearchCondition_(filters) && allowEmpty !== true) {
     throw apiError_('FILTER_REQUIRED', '검색 조건을 한 가지 이상 입력해 주세요.');
   }
-  const fullSearch = allowEmpty === true && !hasSearchCondition_(filters);
+  const fullSearch = Boolean(filters.universityList) || (allowEmpty === true && !hasSearchCondition_(filters));
 
   // Most repeat searches can be answered without downloading and inflating the
   // full rows snapshot. The cache identity includes both the data revision and
@@ -1566,7 +1564,7 @@ function normalizedSearchFilters_(filters) {
   SEARCH_FILTER_KEYS.forEach(key => {
     if (key === 'includeCampuses') {
       normalized[key] = filters[key] === true;
-    } else if (key === 'university' || key === 'detailUniversity') {
+    } else if (key === 'university' || key === 'detailUniversity' || key === 'universityList') {
       normalized[key] = normalizeUniversity_(filters[key]);
     } else {
       normalized[key] = normalize_(filters[key]);
@@ -1894,9 +1892,18 @@ function universityCandidateIndexes_(map, query, includeCampuses) {
 
 function candidateRowIndexes_(searchIndex, filters) {
   const lists = [];
-  const universityMapRequired = filters.university || filters.detailUniversity;
+  const universityMapRequired = filters.universityList || filters.university || filters.detailUniversity;
   if (universityMapRequired) {
     const universityMap = ensureCandidateMap_(searchIndex, 'university');
+    if (filters.universityList) {
+      // Exact campus names share one indexed lookup in search, sync and export.
+      const indexes = [];
+      for (const name of new Set(filters.universityList.split('|'))) {
+        const bucket = universityMap.get(name);
+        if (bucket) indexes.push(...bucket);
+      }
+      lists.push(indexes.sort((a, b) => a - b));
+    }
     if (filters.university) {
       lists.push(universityCandidateIndexes_(universityMap, filters.university, filters.includeCampuses));
     }
@@ -2080,6 +2087,7 @@ function sanitizeFilters_(filters) {
   const source = filters && typeof filters === 'object' ? filters : {};
   return {
     university: cleanText_(source.university, 80),
+    universityList: cleanText_(source.universityList, 32000),
     name: cleanText_(source.name, 40),
     admissionName: cleanText_(source.admissionName, 100),
     recruitmentUnit: cleanText_(source.recruitmentUnit, 120),
@@ -2100,6 +2108,7 @@ function hasSearchCondition_(filters) {
 }
 
 function matchesFilters_(row, f) {
+  if (f.universityList && !normalizeUniversity_(f.universityList).split('|').includes(normalizeUniversity_(row[COL.university]))) return false;
   if (!universityMatchesQuery_(row[COL.university], f.university, f.includeCampuses)) return false;
   if (!includes_(row[COL.name], f.name)) return false;
   if (!includesAdmissionNameRow_(row, f.admissionName)) return false;

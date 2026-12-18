@@ -82,7 +82,7 @@ const WAIT_RANK_MAX_LENGTH = 40;
 const SEARCH_FILTER_KEYS = Object.freeze([
   'university', 'name', 'admissionName', 'recruitmentUnit', 'universityType', 'enrollment', 'classNo',
   'detailName', 'detailUniversity', 'track', 'admissionType', 'detailAdmissionName',
-  'includeCampuses', 'universityList',
+  'includeCampuses', 'universityList', 'admissionList', 'unitList',
 ]);
 const SEARCH_VALUE_FILTER_KEYS = Object.freeze(
   SEARCH_FILTER_KEYS.filter(key => key !== 'includeCampuses')
@@ -476,7 +476,7 @@ function search_(rawFilters, properties, allowEmpty) {
   if (!hasSearchCondition_(filters) && allowEmpty !== true) {
     throw apiError_('FILTER_REQUIRED', '검색 조건을 한 가지 이상 입력해 주세요.');
   }
-  const fullSearch = Boolean(filters.universityList) || (allowEmpty === true && !hasSearchCondition_(filters));
+  const fullSearch = Boolean(filters.universityList || filters.admissionList || filters.unitList) || (allowEmpty === true && !hasSearchCondition_(filters));
 
   // Most repeat searches can be answered without downloading and inflating the
   // full rows snapshot. The cache identity includes both the data revision and
@@ -1564,6 +1564,8 @@ function normalizedSearchFilters_(filters) {
   SEARCH_FILTER_KEYS.forEach(key => {
     if (key === 'includeCampuses') {
       normalized[key] = filters[key] === true;
+    } else if (key === 'unitList' || key === 'admissionList') {
+      normalized[key] = text_(filters[key]).trim();
     } else if (key === 'university' || key === 'detailUniversity' || key === 'universityList') {
       normalized[key] = normalizeUniversity_(filters[key]);
     } else {
@@ -1977,6 +1979,8 @@ function matchesNormalizedFilters_(searchIndex, rowIndex, filters) {
     filters.includeCampuses
   )) return false;
   if (filters.name && !row.name.includes(filters.name)) return false;
+  if (filters.units && !filters.units.has(text_(searchIndex.rows[rowIndex][COL.department]).trim())) return false;
+  if (filters.admissions && !filters.admissions.has(resolveAdmissionName_(searchIndex.rows[rowIndex]))) return false;
   if (filters.recruitmentUnit && !row.recruitmentUnit.includes(filters.recruitmentUnit)) return false;
   if (filters.universityType && row.universityType !== filters.universityType) return false;
   if (filters.enrollment && row.enrollment !== filters.enrollment) return false;
@@ -2018,8 +2022,12 @@ function findMatchingRowIndexes_(snapshot, filters) {
     ? resolveUniversityFilters_(searchIndex, normalizedFilters)
     : normalizedFilters;
   const candidates = candidateRowIndexes_(searchIndex, resolvedFilters);
+  const matchFilters = { ...resolvedFilters,
+    units: resolvedFilters.unitList ? new Set(resolvedFilters.unitList.split('|')) : null,
+    admissions: resolvedFilters.admissionList ? new Set(resolvedFilters.admissionList.split('|')) : null,
+  };
   const rowIndexes = candidates.filter(rowIndex => (
-    matchesNormalizedFilters_(searchIndex, rowIndex, resolvedFilters)
+    matchesNormalizedFilters_(searchIndex, rowIndex, matchFilters)
   ));
   const result = { rowIndexes, candidateCount: candidates.length, cacheHit: false };
   writeMatchCache_(sourceRevision, '', normalizedFilters, result);
@@ -2087,6 +2095,8 @@ function sanitizeFilters_(filters) {
   const source = filters && typeof filters === 'object' ? filters : {};
   return {
     university: cleanText_(source.university, 80),
+    admissionList: cleanText_(source.admissionList, 32000),
+    unitList: cleanText_(source.unitList, 32000),
     universityList: cleanText_(source.universityList, 32000),
     name: cleanText_(source.name, 40),
     admissionName: cleanText_(source.admissionName, 100),
@@ -2111,6 +2121,8 @@ function matchesFilters_(row, f) {
   if (f.universityList && !normalizeUniversity_(f.universityList).split('|').includes(normalizeUniversity_(row[COL.university]))) return false;
   if (!universityMatchesQuery_(row[COL.university], f.university, f.includeCampuses)) return false;
   if (!includes_(row[COL.name], f.name)) return false;
+  if (f.admissionList && !f.admissionList.split('|').includes(resolveAdmissionName_(row))) return false;
+  if (f.unitList && !f.unitList.split('|').includes(text_(row[COL.department]).trim())) return false;
   if (!includesAdmissionNameRow_(row, f.admissionName)) return false;
   if (!includes_(row[COL.department], f.recruitmentUnit)) return false;
   if (!equals_(row[COL.universityType], f.universityType)) return false;

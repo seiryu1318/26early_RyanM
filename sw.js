@@ -1,5 +1,5 @@
 const CACHE_NAMESPACE = 'admissions-result-sync';
-const CACHE_VERSION = 'v61';
+const CACHE_VERSION = 'v62';
 const SCOPE_URL = new URL(self.registration.scope);
 const SCOPE_PATH = SCOPE_URL.pathname.endsWith('/')
   ? SCOPE_URL.pathname
@@ -46,7 +46,10 @@ self.addEventListener('fetch', event => {
   const isOwnedRequest = requestUrl.origin === SCOPE_URL.origin
     && requestUrl.pathname.startsWith(SCOPE_PATH);
   if (event.request.method !== 'GET' || !isOwnedRequest) return;
-  const networkResponse = fetch(event.request);
+  // Revalidate the page on launch while retaining the offline fallback.
+  const networkResponse = event.request.mode === 'navigate'
+    ? fetch(event.request, { cache: 'no-cache' })
+    : fetch(event.request);
   // A CacheStorage quota/write failure must never turn a successful network
   // navigation into a stale offline response or delay the page paint.
   event.waitUntil(

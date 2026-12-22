@@ -1844,9 +1844,11 @@
     body.mobile-edition.has-searched main:has(.list-controls[hidden]) {
       padding-bottom: calc(192px + env(safe-area-inset-bottom));
     }
+    body.mobile-edition:not(.has-searched) #mobileResetButton { display: none; }
     body.mobile-edition #mobileResetButton {
       bottom: calc(136px + env(safe-area-inset-bottom));
     }
+    body.mobile-edition.has-searched #mobileResetButton,
     body.mobile-edition .mobile-top-fab.is-visible {
       opacity: 1;
       pointer-events: auto;
@@ -2844,7 +2846,7 @@
     </button>
   </div>
 
-  <button id="mobileResetButton" class="mobile-top-fab" type="button" aria-label="검색 초기화" aria-hidden="true" tabindex="-1">
+  <button id="mobileResetButton" class="mobile-top-fab" type="button" aria-label="검색 초기화">
     <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"/><path d="M5.5 15a7 7 0 1 0 1-7"/></svg>
   </button>
   <button id="mobileScrollTopButton" class="mobile-top-fab" type="button" aria-label="화면 맨 위로 이동" aria-hidden="true" tabindex="-1">
@@ -6560,7 +6562,6 @@
     function setSearchLayout(active, { collapseMobile = true } = {}) {
       const wasActive = document.body.classList.contains('has-searched');
       document.body.classList.toggle('has-searched', active);
-      if (EDITION === 'mobile') setMobileFabVisible(elements.mobileResetButton, active);
       if (!active) setMobileSearchExpanded(false);
       if (!active && wasActive) void refreshOverallStats();
       if (active && EDITION === 'mobile' && collapseMobile) {

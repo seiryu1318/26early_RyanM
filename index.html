@@ -1840,6 +1840,9 @@
       backdrop-filter: blur(12px);
       -webkit-tap-highlight-color: transparent;
     }
+    body.mobile-edition #mobileResetButton {
+      bottom: calc(136px + env(safe-area-inset-bottom));
+    }
     body.mobile-edition .mobile-top-fab.is-visible {
       opacity: 1;
       pointer-events: auto;
@@ -2837,6 +2840,9 @@
     </button>
   </div>
 
+  <button id="mobileResetButton" class="mobile-top-fab" type="button" aria-label="검색 초기화" aria-hidden="true" tabindex="-1">
+    <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"/><path d="M5.5 15a7 7 0 1 0 1-7"/></svg>
+  </button>
   <button id="mobileScrollTopButton" class="mobile-top-fab" type="button" aria-label="화면 맨 위로 이동" aria-hidden="true" tabindex="-1">
     <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12M12 19V9M7.5 13.5 12 9l4.5 4.5"/></svg>
   </button>
@@ -3469,6 +3475,7 @@
       expandAllButton: $('expandAllButton'),
       scrollTopButton: $('scrollTopButton'),
       mobileScrollTopButton: $('mobileScrollTopButton'),
+      mobileResetButton: $('mobileResetButton'),
       exportButton: $('exportButton'),
       syncPill: $('syncPill'),
       syncText: $('syncText'),
@@ -7515,13 +7522,19 @@
       };
       elements.scrollTopButton.addEventListener('click', scrollToPageTop);
       elements.mobileScrollTopButton.addEventListener('click', scrollToPageTop);
+      elements.mobileResetButton.addEventListener('click', () => {
+        resetSearch();
+        if (!document.body.classList.contains('has-searched')) window.scrollTo(0, 0);
+      });
       let topFabFrame = 0;
       const updateMobileTopFab = () => {
         topFabFrame = 0;
         const visible = EDITION === 'mobile' && window.scrollY > 320;
-        elements.mobileScrollTopButton.classList.toggle('is-visible', visible);
-        elements.mobileScrollTopButton.setAttribute('aria-hidden', String(!visible));
-        elements.mobileScrollTopButton.tabIndex = visible ? 0 : -1;
+        for (const button of [elements.mobileResetButton, elements.mobileScrollTopButton]) {
+          button.classList.toggle('is-visible', visible);
+          button.setAttribute('aria-hidden', String(!visible));
+          button.tabIndex = visible ? 0 : -1;
+        }
       };
       window.addEventListener('scroll', () => {
         if (!topFabFrame) topFabFrame = requestAnimationFrame(updateMobileTopFab);

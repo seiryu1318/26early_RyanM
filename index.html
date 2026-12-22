@@ -4818,6 +4818,11 @@
     }
 
     function requestManualSearch() {
+      // Dismiss the software keyboard within the submit gesture, before awaiting results.
+      if (EDITION === 'mobile') {
+        const field = document.activeElement;
+        if (elements.searchForm.contains(field) && field.matches('input, textarea')) field.blur();
+      }
       if (hasFilter(collectFilters())) {
         performSearch({ silent: false, manual: true });
         return;

@@ -1840,6 +1840,10 @@
       backdrop-filter: blur(12px);
       -webkit-tap-highlight-color: transparent;
     }
+    /* Let the last card scroll clear of the fixed reset button. */
+    body.mobile-edition.has-searched main:has(.list-controls[hidden]) {
+      padding-bottom: calc(192px + env(safe-area-inset-bottom));
+    }
     body.mobile-edition #mobileResetButton {
       bottom: calc(136px + env(safe-area-inset-bottom));
     }
@@ -6547,9 +6551,16 @@
       requestAnimationFrame(updateStickySearchMetrics);
     }
 
+    function setMobileFabVisible(button, visible) {
+      button.classList.toggle('is-visible', visible);
+      button.setAttribute('aria-hidden', String(!visible));
+      button.tabIndex = visible ? 0 : -1;
+    }
+
     function setSearchLayout(active, { collapseMobile = true } = {}) {
       const wasActive = document.body.classList.contains('has-searched');
       document.body.classList.toggle('has-searched', active);
+      if (EDITION === 'mobile') setMobileFabVisible(elements.mobileResetButton, active);
       if (!active) setMobileSearchExpanded(false);
       if (!active && wasActive) void refreshOverallStats();
       if (active && EDITION === 'mobile' && collapseMobile) {
@@ -7530,11 +7541,7 @@
       const updateMobileTopFab = () => {
         topFabFrame = 0;
         const visible = EDITION === 'mobile' && window.scrollY > 320;
-        for (const button of [elements.mobileResetButton, elements.mobileScrollTopButton]) {
-          button.classList.toggle('is-visible', visible);
-          button.setAttribute('aria-hidden', String(!visible));
-          button.tabIndex = visible ? 0 : -1;
-        }
+        setMobileFabVisible(elements.mobileScrollTopButton, visible);
       };
       window.addEventListener('scroll', () => {
         if (!topFabFrame) topFabFrame = requestAnimationFrame(updateMobileTopFab);

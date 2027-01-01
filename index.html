@@ -898,7 +898,7 @@
 
     .detail-filters {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 9px;
       margin-top: 4px;
       padding: 12px;
@@ -908,7 +908,7 @@
       box-shadow: none;
       animation: unfold .18s ease-out;
     }
-    .campus-toggle-field {
+    .unentered-toggle-field {
       min-width: 0;
       display: grid;
       align-content: end;
@@ -923,7 +923,7 @@
       font-weight: 800;
       text-align: center;
     }
-    .campus-toggle {
+    .unentered-toggle {
       position: relative;
       min-width: 0;
       height: 44px;
@@ -940,9 +940,9 @@
       cursor: pointer;
       user-select: none;
     }
-    .campus-toggle:hover { background: rgba(255,255,255,.92); }
-    .campus-toggle:focus-within { background: #fff; box-shadow: 0 0 0 2px rgba(187,27,102,.2); }
-    .campus-toggle input {
+    .unentered-toggle:hover { background: rgba(255,255,255,.92); }
+    .unentered-toggle:focus-within { background: #fff; box-shadow: 0 0 0 2px rgba(187,27,102,.2); }
+    .unentered-toggle input {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -952,7 +952,7 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    .campus-toggle-control {
+    .unentered-toggle-control {
       position: relative;
       width: 32px;
       height: 18px;
@@ -961,7 +961,7 @@
       background: #d9c8d0;
       transition: background .16s ease;
     }
-    .campus-toggle-control::after {
+    .unentered-toggle-control::after {
       content: "";
       position: absolute;
       top: 3px;
@@ -973,9 +973,23 @@
       box-shadow: 0 1px 3px rgba(59,19,38,.2);
       transition: transform .16s ease;
     }
-    .campus-toggle input:checked + .campus-toggle-control { background: var(--pink-700); }
-    .campus-toggle input:checked + .campus-toggle-control::after { transform: translateX(14px); }
-    .campus-toggle input:checked ~ .campus-toggle-text { color: var(--pink-900); }
+    .unentered-toggle input:checked + .unentered-toggle-control { background: var(--pink-700); }
+    .unentered-toggle input:checked + .unentered-toggle-control::after { transform: translateX(14px); }
+    .unentered-toggle input:checked ~ .unentered-toggle-text { color: var(--pink-900); }
+    .unentered-toggle-text::after { content: "꺼짐"; }
+    .unentered-toggle input:checked ~ .unentered-toggle-text::after { content: "켜짐"; }
+    #detailFilters .field select { padding-inline: 20px; text-align: center; text-align-last: center; }
+    #detailFilters .select-wrap::after { right: 11px; }
+    .detail-filters select.is-filtered { background: #ffedf5; color: var(--pink-900); }
+    @media (min-width: 621px) and (max-width: 990px) {
+      body.pc-edition .detail-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 365px) {
+      body:is(.pc-edition,.mobile-edition) #detailFilters .field select {
+        font-size: 13px; padding-inline: 15px;
+      }
+      #detailFilters .select-wrap::after { right: 6px; }
+    }
     @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
     .suggestions {
@@ -1346,11 +1360,70 @@
       cursor: pointer;
     }
     .sort-button:hover { color: var(--pink-800); background: rgba(255,255,255,.58); }
-    body.pc-edition .result-table th:nth-child(n+12) .sort-button { position: relative; padding-inline: 16px; }
-    body.pc-edition .result-table th:nth-child(n+12) .sort-mark-icon { position: absolute; right: 2px; }
-    .sort-mark-icon { width: 13px; height: 13px; color: #b98da1; }
-    th[aria-sort="ascending"] .sort-mark-icon, th[aria-sort="descending"] .sort-mark-icon { color: var(--pink-700); }
-    th[aria-sort="descending"] .sort-mark-icon { transform: rotate(180deg); }
+    .sort-button { gap: 3px; padding-inline: 1px; white-space: nowrap; }
+    .sort-mark { width: 13px; display: inline-grid; justify-items: center; flex: 0 0 13px; line-height: 1; }
+    .sort-mark-icon { width: 13px; height: 13px; color: #ae7c94; }
+    .sort-mark[data-order]::after {
+      content: attr(data-order);
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--pink-800);
+      font-variant-numeric: tabular-nums;
+    }
+    .sort-button[data-direction] .sort-mark-icon { color: var(--pink-700); stroke-width: 2.6; }
+    .sort-button[data-direction="desc"] .sort-mark-icon { transform: rotate(180deg); }
+    .result-table th:nth-child(n+12) .sort-button { position: relative; padding-inline: 17px; }
+    .result-table th:nth-child(n+12) .sort-mark { position: absolute; right: 2px; }
+    .column-filter {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 21px;
+      color: #91536f;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .column-filter svg { width: 13px; height: 13px; }
+    .column-filter select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .column-filter:is(:hover,:focus-within,.is-active) { color: var(--pink-800); background: rgba(255,255,255,.58); }
+    .column-filter.is-active svg { fill: currentColor; }
+    .column-filter:focus-within { outline: 2px solid var(--pink-700); outline-offset: -2px; }
+    .result-criteria, .criteria-count, .criteria-list, .filter-reset, .criteria-chip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      color: var(--pink-800);
+      font-weight: 800;
+      font-size: 12px;
+    }
+    .result-criteria { gap: 9px; padding-top: 6px; min-width: 0; }
+    .criteria-count { font-variant-numeric: tabular-nums; gap: 3px; }
+    .criteria-list { flex: 1; overflow-x: auto; min-width: 0; padding-block: 2px; scrollbar-width: thin; }
+    .filter-reset, .criteria-chip { cursor: pointer; border: 0; border-radius: 8px; padding: 5px 8px; background: transparent; }
+    .criteria-chip { color: #71304f; background: rgba(255,255,255,.78); }
+    .criteria-chip.is-value { background: #f9d9e9; color: #841c50; }
+    .criteria-chip::after { content: "×"; color: #a66782; font-size: 13px; line-height: 1; }
+    .result-criteria button:is(:hover,:focus-visible) { background: #f7ccdf; color: var(--pink-900); }
+    .result-criteria .button-icon { width: 14px; height: 14px; }
+    body.mobile-edition #mobileSortbar { grid-template-columns: minmax(0,1fr) auto; }
+    body.mobile-edition .result-criteria { grid-column: 1 / -1; padding-top: 0; gap: 5px; }
+    body.mobile-edition #mobileSortbar .result-criteria button { min-height: 32px; width: auto; }
+    body.mobile-edition #mobileSortbar .filter-reset { padding-inline: 4px; }
+    body.mobile-edition #mobileSortbar .result-criteria { min-width: 0; width: 100%; }
+    body.mobile-edition .criteria-chip { flex-shrink: 0; padding: 4px 6px; gap: 3px; }
+    body.mobile-edition .criteria-list { flex-wrap: wrap; max-height: 72px; gap: 3px; overflow-y: auto; }
+    body.mobile-edition .result-criteria { align-items: flex-start; }
+    body.mobile-edition .criteria-count { min-height: 36px; }
+    body.mobile-edition .result-criteria .filter-reset { margin-top: 2px; }
+    .result-criteria .criteria-chip, .result-criteria .filter-reset { flex: none; }
+    @media (max-width: 460px) {
+      body.mobile-edition .criteria-list { max-height: 74px; }
+      body.mobile-edition .criteria-chip { font-size: 11.5px; }
+    }
+    @media (max-height: 520px) {
+      body.mobile-edition .criteria-list { max-height: 36px; flex-wrap: nowrap; }
+    }
     .result-table td {
       max-width: none;
       padding: 8px 4px;
@@ -1537,17 +1610,17 @@
     }
     .result-table :is(th, td):nth-child(1) { width: 72px; }
     .result-table :is(th, td):nth-child(2) { width: 39px; }
-    .result-table :is(th, td):nth-child(3) { width: 42px; }
+    .result-table :is(th, td):nth-child(3) { width: 46px; }
     .result-table :is(th, td):nth-child(4) { width: 76px; }
     .result-table :is(th, td):nth-child(5) { width: 112px; }
     .result-table :is(th, td):nth-child(6) { width: 52px; }
-    .result-table :is(th, td):nth-child(7) { width: 62px; }
+    .result-table :is(th, td):nth-child(7) { width: 68px; }
     .result-table :is(th, td):nth-child(8) { width: 134px; }
     .result-table :is(th, td):nth-child(9) { width: 134px; }
     .result-table :is(th, td):nth-child(10) { width: 92px; }
     .result-table :is(th, td):nth-child(11) { width: 116px; }
     .result-table :is(th, td):nth-child(12),
-    .result-table :is(th, td):nth-child(13) { width: 90px; }
+    .result-table :is(th, td):nth-child(13) { width: 106px; }
     .result-table :is(th, td):nth-child(14) { width: 150px; }
     .result-table :is(th, td):nth-child(15),
     .result-table :is(th, td):nth-child(16) { width: 96px; }
@@ -1875,7 +1948,7 @@
     body.mobile-edition #detailToggle { display: none; }
     body.mobile-edition .utility-button-group > #clearButton { width: auto; }
     body.mobile-edition .search-utility { justify-content: flex-end; }
-    body.mobile-edition .detail-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 10px; }
+    body.mobile-edition .detail-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 10px; }
     @media (max-width: 599px) {
       body.mobile-edition .primary-search .autocomplete-field .suggestions {
         width: calc(200% + 8px);
@@ -2177,7 +2250,7 @@
       body.pc-edition main { width: calc(100% - 20px); padding-top: calc(var(--topbar-height) + 18px); }
       body.pc-edition .primary-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       body.pc-edition .primary-search .search-button { grid-column: 1 / -1; }
-      body.pc-edition .detail-filters { grid-template-columns: 1fr; }
+      body.pc-edition .detail-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       body.pc-edition .sync-pill span:last-child { display: none; }
     }
 
@@ -3032,12 +3105,24 @@
             <label for="admissionTypeSelect">전형유형</label>
             <select id="admissionTypeSelect"><option value="">전체</option></select>
           </div>
-          <div class="campus-toggle-field">
-            <span id="campusToggleLabel" class="filter-option-label">제2캠퍼스 포함</span>
-            <label class="campus-toggle" for="includeCampusesToggle">
-              <input id="includeCampusesToggle" type="checkbox" aria-labelledby="campusToggleLabel">
-              <span class="campus-toggle-control" aria-hidden="true"></span>
-              <span id="campusToggleText" class="campus-toggle-text" aria-hidden="true">포함</span>
+          <div class="field select-wrap">
+            <label for="stage1Filter">1단계 합격</label>
+            <select id="stage1Filter"></select>
+          </div>
+          <div class="field select-wrap">
+            <label for="finalResultFilter">최종 합격</label>
+            <select id="finalResultFilter"></select>
+          </div>
+          <div class="field select-wrap">
+            <label for="failureReasonFilter">불합격 사유</label>
+            <select id="failureReasonFilter"></select>
+          </div>
+          <div class="unentered-toggle-field">
+            <span id="unenteredLabel" class="filter-option-label">미입력만 조회</span>
+            <label class="unentered-toggle" for="unenteredOnly" title="최종 합격이 미입력인 지원만 조회">
+              <input id="unenteredOnly" type="checkbox" role="switch" aria-labelledby="unenteredLabel">
+              <span class="unentered-toggle-control" aria-hidden="true"></span>
+              <span class="unentered-toggle-text" aria-hidden="true"></span>
             </label>
           </div>
         </div>
@@ -3165,6 +3250,13 @@
             </div>
           </div>
         </details>
+          <div id="resultCriteria" class="result-criteria" hidden>
+            <span class="criteria-count" id="criteriaCount" aria-label="적용된 조건 수"></span>
+            <div id="criteriaList" class="criteria-list" aria-label="적용된 정렬 및 필터"></div>
+            <button id="filterReset" class="filter-reset" type="button" title="정렬과 합불 필터 해제">
+              <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"/><path d="M5.5 15a7 7 0 1 0 1-7"/></svg>필터 초기화
+            </button>
+          </div>
         </div>
         <div class="results-actions">
           <button id="exportButton" class="small-button export-button" type="button" aria-label="지원 명단 다운로드" title="지원 명단 다운로드" hidden>
@@ -3643,6 +3735,7 @@
     const MORE_PAGE_SIZE = 10;
     const DEFAULT_SORT_KEY = 'classNo';
     const DEFAULT_SORT_DIRECTION = 'asc';
+    const defaultSort = { key: DEFAULT_SORT_KEY, direction: DEFAULT_SORT_DIRECTION };
     const PENDING_DRAFTS_KEY = `admissionsPendingDraftsV1:${EDITION}`;
     const SAVE_RETRY_BASE_MS = 1000;
     const SAVE_RETRY_MAX_MS = 15000;
@@ -3714,16 +3807,17 @@
     });
     const RESULT_KEYS = Object.freeze(Object.keys(RESULT_DEFINITIONS));
     const WAIT_RANK_MAX_LENGTH = 40;
+    const RESULT_FILTER_KEYS = ['stage1', 'finalResult', 'failureReason'];
+    const FILTER_ICON = '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>';
     const FILTER_KEYS = Object.freeze([
       'university', 'name', 'admissionName', 'recruitmentUnit', 'universityType',
-      'enrollment', 'classNo', 'admissionType', 'includeCampuses', 'universityList', 'admissionList', 'unitList',
+      'enrollment', 'classNo', 'admissionType', 'stage1Filter', 'finalResultFilter', 'failureReasonFilter', 'universityList', 'admissionList', 'unitList',
     ]);
 
     const state = {
       records: [],
       visibleCount: INITIAL_PAGE_SIZE,
-      sortKey: DEFAULT_SORT_KEY,
-      sortDirection: DEFAULT_SORT_DIRECTION,
+      sortRules: [],
       displayRecordOrder: [],
       lastFilters: null,
       pollingTimer: null,
@@ -3734,6 +3828,8 @@
       searchingManual: false,
       searchController: null,
       pendingManualSearch: false,
+      pendingResultQuery: null,
+      pendingAllowEmpty: false,
       searchCache: new Map(),
       exporting: false,
       searchPanelObserver: null,
@@ -3814,7 +3910,11 @@
       universityTypeSelect: $('universityTypeSelect'),
       enrollmentSelect: $('enrollmentSelect'),
       classSelect: $('classSelect'),
-      includeCampusesToggle: $('includeCampusesToggle'),
+      unenteredOnly: $('unenteredOnly'),
+      resultCriteria: $('resultCriteria'),
+      filterReset: $('filterReset'),
+      criteriaList: $('criteriaList'),
+      criteriaCount: $('criteriaCount'),
       admissionTypeSelect: $('admissionTypeSelect'),
       todaySchedule: $('todaySchedule'),
       todayScheduleDate: $('todayScheduleDate'),
@@ -4568,6 +4668,9 @@
     }
 
     async function api(action, payload = {}, options = {}) {
+      if (action === 'search' || action === 'sync') {
+        payload = { ...payload, filters: { ...payload.filters, completeResults: true } };
+      }
       if (DEMO_MODE) return demoApi(action, payload);
       const url = currentApiUrl();
       if (!url) {
@@ -4648,18 +4751,18 @@
         enrollment: elements.enrollmentSelect.value,
         classNo: elements.classSelect.value,
         admissionType: elements.admissionTypeSelect.value,
-        includeCampuses: Boolean(elements.includeCampusesToggle.checked),
+        stage1Filter: $('stage1Filter').value,
+        finalResultFilter: $('finalResultFilter').value,
+        failureReasonFilter: $('failureReasonFilter').value,
       };
     }
 
     function hasFilter(filters) {
-      return FILTER_KEYS.some(key => key !== 'includeCampuses' && String(filters && filters[key] || '').trim());
+      return FILTER_KEYS.some(key => String(filters && filters[key] || '').trim());
     }
 
     function searchCacheKey(filters) {
-      return JSON.stringify(FILTER_KEYS.map(key => key === 'includeCampuses'
-        ? Boolean(filters && filters[key])
-        : String(filters && filters[key] || '').trim()));
+      return JSON.stringify(FILTER_KEYS.map(key => String(filters && filters[key] || '').trim()));
     }
 
     function normalizeUniversityTerm(value) {
@@ -4769,17 +4872,11 @@
       let contexts = exact ? [exact] : [];
       const family = exact ? exact.family : universityFamilyKey(canonical);
       const familyContexts = state.universityContextsByFamily.get(family) || [];
-      if (exact && elements.includeCampusesToggle.checked && !universityIsCampus(exact.university)) {
-        contexts = familyContexts.length ? familyContexts : contexts;
-      } else if (!exact && !universityIsCampus(canonical)) {
-        if (elements.includeCampusesToggle.checked) {
-          contexts = familyContexts;
-        } else {
-          const primaryAlias = primaryCampusAliasForFamily(family);
-          const primary = familyContexts.find(context => !universityIsCampus(context.university)) ||
-            familyContexts.find(context => universityCampusAlias(context.university) === primaryAlias);
-          if (primary) contexts = [primary];
-        }
+      if (!exact && !universityIsCampus(canonical)) {
+        const primaryAlias = primaryCampusAliasForFamily(family);
+        const primary = familyContexts.find(context => !universityIsCampus(context.university)) ||
+          familyContexts.find(context => universityCampusAlias(context.university) === primaryAlias);
+        if (primary) contexts = [primary];
       }
       if (pickedUniversities.size) contexts = state.universityContextIndexes.filter(item => pickedUniversities.has(item.university));
       if (!contexts.length) return globalIndex;
@@ -4801,7 +4898,7 @@
       const contextUniversity = key === 'admissionName' || key === 'recruitmentUnit'
         ? normalizeUniversityTerm(elements.universityInput.value.trim())
         : '';
-      const contextCampuses = contextUniversity && elements.includeCampusesToggle.checked ? '1' : '0';
+      const contextCampuses = [...pickedUniversities].join('|');
       const cacheKey = `${key}\u0000${contextUniversity}\u0000${contextCampuses}\u0000${normalizedQuery}\u0000${limit}`;
       const cached = state.textSuggestionCache.get(cacheKey);
       if (cached) return [...cached];
@@ -5265,16 +5362,19 @@
         return false;
       }
 
+      const keepSort = state.lastFilters && RESULT_FILTER_KEYS.some(key =>
+        state.lastFilters[key + 'Filter'] !== filters[key + 'Filter']) && FILTER_KEYS.every(key =>
+        key.endsWith('Filter') || state.lastFilters[key] === filters[key]);
       state.records = nextRecords;
       adoptRecoveredDrafts(nextRecords);
       state.recordsSignature = nextSignature;
       state.lastTotalMatches = Number(data.totalMatches) || 0;
       state.lastTruncated = Boolean(data.truncated);
       state.lastFilters = { ...filters };
+      if (!silent && keepSort) restoreResultFilters(filters);
       if (!silent) {
         state.visibleCount = INITIAL_PAGE_SIZE;
-        state.sortKey = DEFAULT_SORT_KEY;
-        state.sortDirection = DEFAULT_SORT_DIRECTION;
+        if (!keepSort) state.sortRules = [];
         state.displayRecordOrder = [];
         syncSortControls();
       } else {
@@ -5286,12 +5386,14 @@
       return true;
     }
 
-    async function performSearch({ silent = false, manual = !silent, allowEmpty = false } = {}) {
+    async function performSearch({ silent = false, manual = !silent, allowEmpty = false, resultQuery = null } = {}) {
       const fullSearchAllowed = allowEmpty || (silent && Boolean(state.lastFilters) && !hasFilter(state.lastFilters));
       if (manual && state.pollController) state.pollController.abort();
       if (state.searching) {
         if (manual && state.searchController) {
           state.pendingManualSearch = true;
+          state.pendingResultQuery = resultQuery;
+          state.pendingAllowEmpty = allowEmpty;
           setSearchBusy(true);
           state.searchController.abort();
         }
@@ -5301,7 +5403,7 @@
         if (!silent) toast('입력값 저장이 끝난 뒤 다시 검색해 주세요.', 'error');
         return;
       }
-      const initialFilters = silent && state.lastFilters ? state.lastFilters : collectFilters();
+      const initialFilters = resultQuery || (silent && state.lastFilters ? state.lastFilters : collectFilters());
       if (!hasFilter(initialFilters) && !fullSearchAllowed) {
         if (!silent) toast('검색 조건을 한 가지 이상 입력해 주세요.', 'error');
         return;
@@ -5314,9 +5416,9 @@
       setSyncState('busy', silent ? '동기화 중' : '검색 중');
       if (manual) setSearchBusy(true);
       try {
-        if (!silent) await canonicalizeUniversityInputs(controller.signal);
+        if (!silent && !resultQuery) await canonicalizeUniversityInputs(controller.signal);
         if (controller.signal.aborted) return;
-        const filters = silent && state.lastFilters ? state.lastFilters : collectFilters();
+        const filters = resultQuery || (silent && state.lastFilters ? state.lastFilters : collectFilters());
         const cached = manual ? cachedSearchResponse(filters) : null;
         if (cached) {
           applySearchResponse(cached, filters, { silent: false, verified: false });
@@ -5370,7 +5472,9 @@
         if (manual && !rerunManualSearch) setSearchBusy(false);
         if (rerunManualSearch) {
           state.pendingManualSearch = false;
-          queueMicrotask(() => performSearch({ silent: false, manual: true, allowEmpty: fullSearchAllowed }));
+          const retry = { resultQuery: state.pendingResultQuery, allowEmpty: state.pendingAllowEmpty };
+          state.pendingResultQuery = null;
+          queueMicrotask(() => performSearch(retry));
         }
       }
     }
@@ -5551,6 +5655,7 @@
         return;
       }
       state.deferredResultsRender = null;
+      syncSortControls();
       const sorted = sortedRecords();
       const visible = sorted.slice(0, state.visibleCount);
       const shownCount = Math.min(state.visibleCount, sorted.length);
@@ -5577,11 +5682,20 @@
       elements.expandAllButton.setAttribute('aria-expanded', String(!canMore));
     }
 
+    function sortValue(record, key) {
+      if (key === 'stage1' && record.stage1Locked) return '일괄합산';
+      if (key === 'admissionName') return cleanAdmissionName(record[key]);
+      const value = String(record[key] ?? '').trim();
+      return RESULT_DEFINITIONS[key] && value === '미입력' ? '' : value;
+    }
+
     function compareRecordsForCurrentSort(a, b) {
-      const av = String(a[state.sortKey] || '');
-      const bv = String(b[state.sortKey] || '');
-      const result = RECORD_SORT_COLLATOR.compare(av, bv);
-      return state.sortDirection === 'asc' ? result : -result;
+      if (!state.sortRules.length) return RECORD_SORT_COLLATOR.compare(a[DEFAULT_SORT_KEY] || '', b[DEFAULT_SORT_KEY] || '');
+      for (const rule of state.sortRules) {
+        const result = RECORD_SORT_COLLATOR.compare(sortValue(a, rule.key), sortValue(b, rule.key));
+        if (result) return rule.direction === 'desc' ? -result : result;
+      }
+      return 0;
     }
 
     function sortedRecords() {
@@ -5613,21 +5727,28 @@
       const headFragment = document.createDocumentFragment();
       COLUMNS.forEach(column => {
         const th = makeElement('th');
-        const active = state.sortKey === column.key;
-        th.setAttribute('aria-sort', active ? (state.sortDirection === 'asc' ? 'ascending' : 'descending') : 'none');
+        const index = state.sortRules.findIndex(rule => rule.key === column.key);
+        const rule = index >= 0 ? state.sortRules[index]
+          : !state.sortRules.length && column.key === defaultSort.key ? defaultSort : null;
+        if (rule && index <= 0) th.setAttribute('aria-sort', rule.direction === 'asc' ? 'ascending' : 'descending');
         const button = makeElement('button', '', 'sort-button');
         button.type = 'button';
         button.dataset.sortKey = column.key;
-        if (RESULT_DEFINITIONS[column.key]?.help) button.title = RESULT_DEFINITIONS[column.key].help;
-        const sortIcon = makeSvgIcon(
-          active
-            ? '<path d="M12 19V5M7 10l5-5 5 5"/>'
-            : '<path d="m8 9 4-4 4 4M16 15l-4 4-4-4"/>',
-          'button-icon sort-mark-icon'
-        );
-        button.append(makeElement('span', column.label), sortIcon);
+        if (rule) button.dataset.direction = rule.direction;
+        const description = rule ? (index >= 0 ? (index + 1) + '순위 ' : '기본 ') +
+          (rule.direction === 'asc' ? '오름차순' : '내림차순') : '정렬 추가';
+        button.setAttribute('aria-label', column.label + ' ' + description);
+        button.title = column.label + ' · ' + description + ' (오름차순 → 내림차순 → 해제)';
+        const mark = makeElement('span', '', 'sort-mark');
+        mark.setAttribute('aria-hidden', 'true');
+        if (index >= 0) mark.dataset.order = index + 1;
+        mark.append(makeSvgIcon(rule
+          ? '<path d="M12 19V5M7 10l5-5 5 5"/>'
+          : '<path d="m8 9 4-4 4 4M16 15l-4 4-4-4"/>', 'button-icon sort-mark-icon'));
+        button.append(makeElement('span', column.label), mark);
         button.addEventListener('click', () => changeSort(column.key));
         th.append(button);
+        if (RESULT_FILTER_KEYS.includes(column.key)) th.append(makeColumnFilter(column));
         headFragment.append(th);
       });
       elements.tableHead.append(headFragment);
@@ -5677,7 +5798,7 @@
 
     function renderCards(records) {
       elements.tableWrap.hidden = true;
-      elements.mobileSortbar.hidden = records.length === 0;
+      elements.mobileSortbar.hidden = records.length === 0 && elements.resultCriteria.hidden;
       elements.tableBody.replaceChildren();
       elements.cardList.replaceChildren();
       const fragment = document.createDocumentFragment();
@@ -5796,6 +5917,15 @@
         const rows = Array.isArray(data.rows) ? data.rows : [];
         if (headers.length !== 21 || rows.some(row => !Array.isArray(row) || row.length !== headers.length)) {
           throw new ApiError('INVALID_EXPORT', '엑셀 데이터 형식을 확인할 수 없습니다.');
+        }
+        if (state.sortRules.length) {
+          const positions = [1, 3, 4, 5, 6, 10, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20];
+          const records = rows.map(row => {
+            const record = { row, stage1Locked: row[9] === '일괄합산' };
+            COLUMNS.forEach((column, i) => { record[column.key] = row[positions[i]]; });
+            return record;
+          });
+          records.sort(compareRecordsForCurrentSort).forEach(({ row }, i) => { rows[i] = row; });
         }
         const workbook = createXlsxWorkbook(headers, rows);
         downloadBlob(workbook, exportFilename());
@@ -6071,18 +6201,116 @@
       return '';
     }
 
-    function changeSort(key) {
-      if (state.sortKey === key) state.sortDirection = state.sortDirection === 'asc' ? 'desc' : 'asc';
-      else { state.sortKey = key; state.sortDirection = 'asc'; }
+    function resultFilterOptions(select, key) {
+      const values = RESULT_DEFINITIONS[key].options.filter(Boolean);
+      if (key === 'stage1') values.push('일괄합산');
+      select.append(makeOption('', '전체'), makeOption('미입력', '미입력'));
+      for (const value of values) select.append(makeOption(value, value));
+    }
+
+    function syncResultFilterInputs() {
+      elements.unenteredOnly.checked = $('finalResultFilter').value === '미입력';
+      for (const key of RESULT_FILTER_KEYS) {
+        const control = $(key + 'Filter');
+        control.classList.toggle('is-filtered', Boolean(control.value));
+      }
+    }
+
+    function restoreResultFilters(values) {
+      for (const key of RESULT_FILTER_KEYS) $(key + 'Filter').value = values[key + 'Filter'] || '';
+      syncResultFilterInputs();
+    }
+
+    function makeColumnFilter(column) {
+      const key = column.key + 'Filter';
+      const value = state.lastFilters?.[key] || '';
+      const field = makeElement('label', '', 'column-filter');
+      const select = makeElement('select');
+      resultFilterOptions(select, column.key);
+      select.dataset.filterKey = key;
+      select.setAttribute('aria-label', column.label + ' 필터');
+      select.value = value;
+      field.classList.toggle('is-active', Boolean(value));
+      field.title = column.label + ' 필터 · ' + (value || '전체');
+      select.addEventListener('change', () => {
+        const next = select.value;
+        select.value = value;
+        applyResultFilters({ [key]: next });
+      });
+      field.append(makeSvgIcon(FILTER_ICON), select);
+      return field;
+    }
+
+    function applyResultFilters(changes) {
+      if (!state.lastFilters) return;
+      const resultQuery = { ...state.lastFilters, ...changes };
+      performSearch({ resultQuery, allowEmpty: !hasFilter(resultQuery) });
+    }
+
+    function clearResultCriteria() {
+      if (hasActiveInlineWork()) {
+        toast('입력값 저장이 끝난 뒤 필터를 초기화해 주세요.', 'error');
+        return;
+      }
+      state.sortRules = [];
       state.displayRecordOrder = [];
-      syncSortControls();
+      restoreResultFilters({});
+      if (RESULT_FILTER_KEYS.some(key => state.lastFilters?.[key + 'Filter'])) {
+        applyResultFilters({ stage1Filter: '', finalResultFilter: '', failureReasonFilter: '' });
+      } else renderResults();
+    }
+
+    function changeSort(key, remove = false) {
+      const current = state.sortRules.find(rule => rule.key === key);
+      if (remove || current?.direction === 'desc') {
+        state.sortRules = state.sortRules.filter(rule => rule.key !== key);
+      } else if (current) current.direction = 'desc';
+      else {
+        const wasDefault = !state.sortRules.length && key === DEFAULT_SORT_KEY;
+        state.sortRules.push({ key, direction: wasDefault ? 'desc' : 'asc' });
+      }
+      state.displayRecordOrder = [];
+      const restoreFocus = elements.tableHead.ownerDocument.activeElement?.dataset.sortKey === key;
       renderResults();
+      if (restoreFocus) elements.tableHead.querySelector('[data-sort-key="' + key + '"]')?.focus({ preventScroll: true });
     }
 
     function syncSortControls() {
-      elements.mobileSortSelect.value = state.sortKey;
-      elements.mobileSortDirection.classList.toggle('is-desc', state.sortDirection === 'desc');
-      elements.mobileSortDirection.setAttribute('aria-label', `정렬 방향: ${state.sortDirection === 'asc' ? '오름차순' : '내림차순'}`);
+      const last = state.sortRules.at(-1) || defaultSort;
+      elements.mobileSortSelect.value = last.key;
+      elements.mobileSortDirection.classList.toggle('is-desc', last.direction === 'desc');
+      elements.mobileSortDirection.setAttribute('aria-label', '정렬 방향: ' + (last.direction === 'asc' ? '오름차순' : '내림차순'));
+      const list = elements.criteriaList;
+      const chips = [];
+      const chip = (label, onClick, isValue = false) => {
+        const button = makeElement('button', label, 'criteria-chip' + (isValue ? ' is-value' : ''));
+        button.type = 'button';
+        button.title = label + ' 해제';
+        button.setAttribute('aria-label', button.title);
+        button.addEventListener('click', onClick);
+        chips.push(button);
+      };
+      for (const key of RESULT_FILTER_KEYS) {
+        const field = key + 'Filter';
+        const value = state.lastFilters?.[field];
+        if (value) chip(RESULT_DEFINITIONS[key].label + ' · ' + value, () => applyResultFilters({ [field]: '' }), true);
+      }
+      state.sortRules.forEach(({ key, direction }, i) => {
+        const column = COLUMNS.find(c => c.key === key);
+        chip((i + 1) + ' ' + column.label + (direction === 'asc' ? ' ↑' : ' ↓'), () => changeSort(key, true));
+      });
+      const signature = JSON.stringify(chips.map(button => button.title));
+      if (list.dataset.signature !== signature) {
+        list.dataset.signature = signature;
+        list.replaceChildren(...chips);
+        elements.criteriaCount.replaceChildren(makeSvgIcon(FILTER_ICON), String(chips.length));
+        elements.resultCriteria.hidden = chips.length === 0;
+        if (chips.length) {
+          list.scrollTop = 0;
+          list.scrollLeft = state.sortRules.length > 1 && !chips.some(chip => chip.classList.contains('is-value')) ? list.scrollWidth : 0;
+        }
+        requestAnimationFrame(updateStickySearchMetrics);
+      }
     }
 
     function displayValue(record, key) {
@@ -6124,9 +6352,7 @@
       };
       const normalized = {};
       FILTER_KEYS.forEach(key => {
-        normalized[key] = key === 'includeCampuses'
-          ? Boolean(migrated[key])
-          : String(migrated[key] || '');
+        normalized[key] = String(migrated[key] || '');
       });
       return normalized;
     }
@@ -6253,7 +6479,7 @@
       elements.enrollmentSelect.value = values.enrollment;
       elements.classSelect.value = values.classNo;
       elements.admissionTypeSelect.value = values.admissionType;
-      elements.includeCampusesToggle.checked = Boolean(values.includeCampuses);
+      restoreResultFilters(values);
     }
 
     function findResultRecord(recordId) {
@@ -7131,7 +7357,10 @@
       add(filters.recruitmentUnit);
       add(filters.universityType);
       add(filters.admissionType);
-      add(filters.includeCampuses ? '제2캠퍼스 포함' : '');
+      RESULT_FILTER_KEYS.forEach(key => {
+        const value = filters[key + 'Filter'];
+        if (value) add(RESULT_DEFINITIONS[key].label + ' ' + value);
+      });
       elements.mobileSearchSummaryText.textContent = parts.join(' · ') || '검색 조건';
       elements.mobileSearchSummaryText.title = parts.join(' · ');
     }
@@ -7162,7 +7391,7 @@
       }
       requestAnimationFrame(() => {
         updateStickySearchMetrics();
-        if (active && !wasActive) {
+        if (active && (!wasActive || (EDITION === 'mobile' && collapseMobile))) {
           if (document.body.classList.contains('pc-short-viewport')) {
             elements.resultsSection.scrollIntoView({ block: 'start', behavior: 'auto' });
           } else {
@@ -7192,9 +7421,11 @@
         return;
       }
       state.pendingManualSearch = false;
+      state.pendingResultQuery = null;
       if (state.searchController) state.searchController.abort();
       setSearchBusy(false);
       elements.searchForm.reset();
+      restoreResultFilters({});
       state.records = [];
       state.drafts.clear();
       state.inFlightDrafts.clear();
@@ -7217,8 +7448,7 @@
       state.lastTruncated = false;
       state.resultSummary = null;
       state.visibleCount = INITIAL_PAGE_SIZE;
-      state.sortKey = DEFAULT_SORT_KEY;
-      state.sortDirection = DEFAULT_SORT_DIRECTION;
+      state.sortRules = [];
       state.displayRecordOrder = [];
       syncSortControls();
       clearInterval(state.pollingTimer);
@@ -8046,6 +8276,17 @@
     }
 
     function configureSortControls() {
+      if (EDITION === 'mobile') elements.mobileSortbar.append(elements.resultCriteria);
+      for (const key of RESULT_FILTER_KEYS) {
+        const select = $(key + 'Filter');
+        resultFilterOptions(select, key);
+        select.addEventListener('change', syncResultFilterInputs);
+      }
+      elements.unenteredOnly.addEventListener('change', () => {
+        $('finalResultFilter').value = elements.unenteredOnly.checked ? '미입력' : '';
+        syncResultFilterInputs();
+      });
+      elements.filterReset.addEventListener('click', clearResultCriteria);
       COLUMNS.forEach(column => elements.mobileSortSelect.append(makeOption(column.key, column.label)));
       syncSortControls();
     }
@@ -8157,15 +8398,12 @@
       updateMobileTopFab();
       if (EDITION === 'pc') elements.exportButton.addEventListener('click', exportCurrentResults);
       else elements.exportButton.hidden = true;
-      elements.mobileSortSelect.addEventListener('change', () => {
-        state.sortKey = elements.mobileSortSelect.value;
-        state.displayRecordOrder = [];
-        renderResults();
-      });
+      elements.mobileSortSelect.addEventListener('change', () => changeSort(elements.mobileSortSelect.value));
       elements.mobileSortDirection.addEventListener('click', () => {
-        state.sortDirection = state.sortDirection === 'asc' ? 'desc' : 'asc';
+        if (!state.sortRules.length) state.sortRules.push({ ...defaultSort });
+        const rule = state.sortRules.at(-1);
+        rule.direction = rule.direction === 'asc' ? 'desc' : 'asc';
         state.displayRecordOrder = [];
-        syncSortControls();
         renderResults();
       });
       elements.settingsButton.addEventListener('click', openSettings);
@@ -8218,6 +8456,13 @@
       });
       window.addEventListener('pagehide', persistPendingDrafts);
       window.addEventListener('beforeunload', persistPendingDrafts);
+    }
+
+    function demoResultRows(filters = {}) {
+      return window.__demoRows.filter(row => RESULT_FILTER_KEYS.every(key => {
+        const expected = filters[key + 'Filter'];
+        return !expected || (sortValue(row, key) || '미입력') === expected;
+      }));
     }
 
     function demoApi(action, payload) {
@@ -8275,19 +8520,19 @@
               reject(new ApiError('DEMO_SEARCH_FAILED', '데모 검색 실패'));
               return;
             }
-            resolve({ ok: true, notModified: false, records: window.__demoRows.map(record => ({ ...record })), totalMatches: window.__demoRows.length, truncated: false, revision: window.__demoRevision, sourceRevision: window.__demoSourceRevision, serverTime: new Date().toISOString() });
+            resolve({ ok: true, notModified: false, records: demoResultRows(payload.filters).map(record => ({ ...record })), totalMatches: demoResultRows(payload.filters).length, truncated: false, revision: window.__demoRevision, sourceRevision: window.__demoSourceRevision, serverTime: new Date().toISOString() });
           }
           else if (action === 'export') resolve({
             ok: true,
             headers: ['대학구분', '재학여부', '재학년도', '반', '번호', '성명', '대학명', '모집시기', '전형유형', '선발유형', '계열', '전형명', '모집단위', '(원본)평가단위명', '생년월일', '수험번호', '1단계 합격', '최종 합격', '불합격 사유', '최초 충원번호', '최종 충원번호'],
-            rows: window.__demoRows.map(record => [
+            rows: demoResultRows(payload.filters).map(record => [
               record.universityType, record.enrollment, '2027', record.classNo,
               String(record.studentNo || '').padStart(2, '0'), record.name, record.university, '수시',
               record.admissionType, record.selectionType, record.track, record.admissionName,
               record.recruitmentUnit, '', record.birthdate, record.examNo, record.stage1, record.finalResult,
               record.failureReason, record.firstWait, record.finalWait,
             ]),
-            totalMatches: window.__demoRows.length,
+            totalMatches: demoResultRows(payload.filters).length,
             serverTime: new Date().toISOString(),
           });
           else if (action === 'save') {

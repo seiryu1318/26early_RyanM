@@ -1398,8 +1398,30 @@
       font-size: 12px;
     }
     .result-criteria { gap: 9px; padding-top: 6px; min-width: 0; }
+    .result-criteria .filter-reset { background: rgba(255,255,255,.56); gap: 4px; }
+    body.mobile-edition #detailFilters {
+      scroll-margin-top: calc(var(--topbar-height) + 10px);
+    }
+    body.mobile-edition.has-searched.mobile-search-expanded:has(#detailFilters:not([hidden])) .search-panel {
+      position: relative;
+      top: auto;
+    }
+    body.mobile-edition.has-searched.mobile-search-expanded:has(#detailFilters:not([hidden])) #mobileSortbar {
+      top: calc(var(--topbar-height) + 6px);
+    }
+    body.mobile-edition #mobileSortbar { scroll-margin-bottom: calc(85px + env(safe-area-inset-bottom)); }
+    @media (min-width: 600px) and (max-height: 520px) {
+      body.mobile-edition #mobileSortbar:has(.result-criteria:not([hidden])) {
+        grid-template-columns: minmax(125px, 1fr) auto minmax(0, 2fr);
+        align-items: center;
+      }
+      body.mobile-edition #mobileSortbar .result-criteria { grid-column: 3; }
+      body.mobile-edition #detailFilters { padding-block: 6px; gap: 5px 8px; }
+      body.mobile-edition #detailFilters :is(select, .unentered-toggle) { height: 36px; }
+      body.mobile-edition #detailFilters .select-wrap::after { bottom: 14px; }
+    }
     .criteria-count { font-variant-numeric: tabular-nums; gap: 3px; }
-    .criteria-list { flex: 1; overflow-x: auto; min-width: 0; padding-block: 2px; scrollbar-width: thin; }
+    .criteria-list { flex: 0 1 auto; overflow-x: auto; min-width: 0; padding-block: 2px; scrollbar-width: thin; }
     .filter-reset, .criteria-chip { cursor: pointer; border: 0; border-radius: 8px; padding: 5px 8px; background: transparent; }
     .criteria-chip { color: #71304f; background: rgba(255,255,255,.78); }
     .criteria-chip.is-value { background: #f9d9e9; color: #841c50; }
@@ -3253,7 +3275,7 @@
           <div id="resultCriteria" class="result-criteria" hidden>
             <span class="criteria-count" id="criteriaCount" aria-label="적용된 조건 수"></span>
             <div id="criteriaList" class="criteria-list" aria-label="적용된 정렬 및 필터"></div>
-            <button id="filterReset" class="filter-reset" type="button" title="정렬과 합불 필터 해제">
+            <button id="filterReset" class="filter-reset" type="button" title="정렬과 추가 옵션 초기화">
               <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"/><path d="M5.5 15a7 7 0 1 0 1-7"/></svg>필터 초기화
             </button>
           </div>
@@ -3808,6 +3830,10 @@
     const RESULT_KEYS = Object.freeze(Object.keys(RESULT_DEFINITIONS));
     const WAIT_RANK_MAX_LENGTH = 40;
     const RESULT_FILTER_KEYS = ['stage1', 'finalResult', 'failureReason'];
+    const DETAIL_FIELDS = {
+      universityType: '대학구분', admissionType: '전형유형',
+      stage1Filter: '1단계 합격', finalResultFilter: '최종 합격', failureReasonFilter: '불합격 사유',
+    };
     const FILTER_ICON = '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>';
     const FILTER_KEYS = Object.freeze([
       'university', 'name', 'admissionName', 'recruitmentUnit', 'universityType',
@@ -3829,6 +3855,7 @@
       searchController: null,
       pendingManualSearch: false,
       pendingResultQuery: null,
+      queuedDetailFilters: null,
       pendingAllowEmpty: false,
       searchCache: new Map(),
       exporting: false,
@@ -5346,11 +5373,41 @@
       return cloneSearchResponse(cached);
     }
 
-    function applySearchResponse(data, filters, { silent = false, verified = true } = {}) {
+    function samePrimaryFilters(left, right) {
+      return left && FILTER_KEYS.every(key => key in DETAIL_FIELDS || (left[key] || '') === (right[key] || ''));
+    }
+
+    function matchesDetailOptions(record, filters) {
+      const normalize = value => String(value || '').toLocaleLowerCase('ko-KR').replace(/\s+/g, '');
+      if (filters.universityType && normalize(record.universityType) !== normalize(filters.universityType)) return false;
+      if (filters.admissionType && normalize(record.admissionType) !== normalize(filters.admissionType)) return false;
+      return RESULT_FILTER_KEYS.every(key => {
+        const expected = filters[key + 'Filter'];
+        return !expected || (sortValue(record, key) || '미입력') === expected;
+      });
+    }
+
+    // 완전한 상위 검색 결과만 즉시 사용하고, 같은 버전인지 서버에 확인한다.
+    function previewDetailSearch(filters) {
+      if (!state.dataRevision || !samePrimaryFilters(state.lastFilters, filters)) return null;
+      const fields = Object.keys(DETAIL_FIELDS);
+      const narrower = fields.every(key => !state.lastFilters[key] || state.lastFilters[key] === filters[key]);
+      const source = narrower ? {
+        records: state.records, totalMatches: state.lastTotalMatches, truncated: state.lastTruncated,
+        revision: state.dataRevision,
+      } : cachedSearchResponse(withoutDetails(filters));
+      if (!source || source.truncated || source.records.length !== source.totalMatches) return null;
+      const records = source.records.filter(record => matchesDetailOptions(record, filters));
+      return { records, totalMatches: records.length, truncated: false, revision: source.revision,
+        sourceRevision: source.sourceRevision, summary: summarizeRecords(records) };
+    }
+
+    function applySearchResponse(data, filters, { silent = false, verified = true, quick = false } = {}) {
       if (!silent) hideSearchSkeleton();
       const nextRecords = Array.isArray(data.records) ? data.records : [];
       const nextSignature = makeRecordsSignature(nextRecords, data.totalMatches, data.truncated);
-      const unchanged = silent && nextSignature === state.recordsSignature;
+      // 즉시 표시 뒤 서버가 변경된 자료를 보냈다면 행 ID와 합불 버전이 같아도 원본을 갱신한다.
+      const unchanged = silent && !quick && nextSignature === state.recordsSignature;
       state.resultSummary = normalizeResultSummary(data.summary)
         || (!data.truncated ? summarizeRecords(nextRecords, Number(data.totalMatches) || 0) : null);
       state.lastTotalMatches = Number(data.totalMatches) || 0;
@@ -5362,16 +5419,14 @@
         return false;
       }
 
-      const keepSort = state.lastFilters && RESULT_FILTER_KEYS.some(key =>
-        state.lastFilters[key + 'Filter'] !== filters[key + 'Filter']) && FILTER_KEYS.every(key =>
-        key.endsWith('Filter') || state.lastFilters[key] === filters[key]);
+      const keepSort = samePrimaryFilters(state.lastFilters, filters)
+        && (quick || Object.keys(DETAIL_FIELDS).some(key => state.lastFilters[key] !== filters[key]));
       state.records = nextRecords;
       adoptRecoveredDrafts(nextRecords);
       state.recordsSignature = nextSignature;
       state.lastTotalMatches = Number(data.totalMatches) || 0;
       state.lastTruncated = Boolean(data.truncated);
       state.lastFilters = { ...filters };
-      if (!silent && keepSort) restoreResultFilters(filters);
       if (!silent) {
         state.visibleCount = INITIAL_PAGE_SIZE;
         if (!keepSort) state.sortRules = [];
@@ -5381,7 +5436,14 @@
         state.visibleCount = Math.max(INITIAL_PAGE_SIZE, state.visibleCount);
       }
       updateMobileSearchSummary(filters);
-      setSearchLayout(true, { collapseMobile: !silent });
+      setSearchLayout(true, { collapseMobile: !silent && !quick });
+      if (quick && !silent && EDITION === 'mobile' && !elements.detailFilters.hidden) {
+        setMobileSearchExpanded(true);
+        requestAnimationFrame(() => {
+          if (!elements.detailFilters.hidden) elements.detailFilters.scrollIntoView({ block: 'start', behavior: 'instant' });
+        });
+      }
+      if (quick && !silent) elements.tableWrap.scrollTop = 0;
       renderResults(data.totalMatches, data.truncated);
       return true;
     }
@@ -5389,6 +5451,7 @@
     async function performSearch({ silent = false, manual = !silent, allowEmpty = false, resultQuery = null } = {}) {
       const fullSearchAllowed = allowEmpty || (silent && Boolean(state.lastFilters) && !hasFilter(state.lastFilters));
       if (manual && state.pollController) state.pollController.abort();
+      if (manual) state.queuedDetailFilters = null;
       if (state.searching) {
         if (manual && state.searchController) {
           state.pendingManualSearch = true;
@@ -5400,6 +5463,11 @@
         return;
       }
       if (hasActiveInlineWork()) {
+        if (resultQuery) {
+          state.queuedDetailFilters = resultQuery;
+          scheduleResultReconciliation(200);
+          return;
+        }
         if (!silent) toast('입력값 저장이 끝난 뒤 다시 검색해 주세요.', 'error');
         return;
       }
@@ -5416,12 +5484,16 @@
       setSyncState('busy', silent ? '동기화 중' : '검색 중');
       if (manual) setSearchBusy(true);
       try {
-        if (!silent && !resultQuery) await canonicalizeUniversityInputs(controller.signal);
+        const quick = Boolean(resultQuery);
+        if (!silent && (!quick || (resultQuery.university && resultQuery.university !== state.lastFilters?.university))) {
+          await canonicalizeUniversityInputs(controller.signal);
+          if (quick && !controller.signal.aborted) resultQuery = collectFilters();
+        }
         if (controller.signal.aborted) return;
         const filters = resultQuery || (silent && state.lastFilters ? state.lastFilters : collectFilters());
-        const cached = manual ? cachedSearchResponse(filters) : null;
+        const cached = manual ? cachedSearchResponse(filters) || (quick && previewDetailSearch(filters)) : null;
         if (cached) {
-          applySearchResponse(cached, filters, { silent: false, verified: false });
+          applySearchResponse(cached, filters, { silent: false, verified: false, quick });
           setSearchBusy(false);
           setSyncState('busy', '최신 확인 중');
         }
@@ -5451,17 +5523,18 @@
 
         if (!data) data = await api('search', { filters, allowEmpty: fullSearchAllowed }, { signal: controller.signal });
         if (controller.signal.aborted) return;
-        if (silent && hasActiveUserInput()) {
+        if ((silent || cached) && hasActiveUserInput()) {
           setSyncState('online', timeLabel(data.serverTime));
           return;
         }
         rememberSearchResponse(filters, data);
-        applySearchResponse(data, filters, { silent });
+        applySearchResponse(data, filters, { silent: silent || Boolean(cached), quick });
         setSyncState('online', timeLabel(data.serverTime));
         schedulePolling();
       } catch (error) {
-        if (error && error.name === 'AbortError') return;
+        if (controller.signal.aborted || error?.name === 'AbortError') return;
         setSyncState('error', '연결 오류');
+        if (resultQuery && !controller.signal.aborted) restoreDetailInputs(state.lastFilters || {});
         if (!silent && error.code !== 'CONFIG_REQUIRED') toast(error.message, 'error');
       } finally {
         const rerunManualSearch = state.pendingManualSearch;
@@ -6210,10 +6283,15 @@
 
     function syncResultFilterInputs() {
       elements.unenteredOnly.checked = $('finalResultFilter').value === '미입력';
-      for (const key of RESULT_FILTER_KEYS) {
-        const control = $(key + 'Filter');
+      for (const control of elements.detailFilters.querySelectorAll('select')) {
         control.classList.toggle('is-filtered', Boolean(control.value));
       }
+    }
+
+    function restoreDetailInputs(filters) {
+      elements.universityTypeSelect.value = filters.universityType || '';
+      elements.admissionTypeSelect.value = filters.admissionType || '';
+      restoreResultFilters(filters);
     }
 
     function restoreResultFilters(values) {
@@ -6241,22 +6319,42 @@
       return field;
     }
 
+    function withoutDetails(filters) {
+      const query = { ...filters };
+      for (const field of Object.keys(DETAIL_FIELDS)) query[field] = '';
+      return query;
+    }
+
+    function runDetailSearch(resultQuery) {
+      // 첫 조회가 돌아오기 전에 마지막 조건을 지우면 빈 검색을 새로 시작하지 않는다.
+      const empty = !hasFilter(resultQuery);
+      if (empty && !state.lastFilters) {
+        state.pendingManualSearch = false;
+        state.pendingResultQuery = null;
+        state.searchController?.abort();
+        setSearchBusy(false);
+        return;
+      }
+      performSearch({ resultQuery, allowEmpty: empty });
+    }
+
     function applyResultFilters(changes) {
       if (!state.lastFilters) return;
-      const resultQuery = { ...state.lastFilters, ...changes };
-      performSearch({ resultQuery, allowEmpty: !hasFilter(resultQuery) });
+      const query = { ...state.lastFilters };
+      const controls = collectFilters();
+      for (const field of Object.keys(DETAIL_FIELDS)) query[field] = controls[field];
+      Object.assign(query, changes);
+      restoreDetailInputs(query);
+      runDetailSearch(query);
     }
 
     function clearResultCriteria() {
-      if (hasActiveInlineWork()) {
-        toast('입력값 저장이 끝난 뒤 필터를 초기화해 주세요.', 'error');
-        return;
-      }
       state.sortRules = [];
       state.displayRecordOrder = [];
-      restoreResultFilters({});
-      if (RESULT_FILTER_KEYS.some(key => state.lastFilters?.[key + 'Filter'])) {
-        applyResultFilters({ stage1Filter: '', finalResultFilter: '', failureReasonFilter: '' });
+      const hasDetails = Object.keys(DETAIL_FIELDS).some(field => state.lastFilters?.[field]);
+      restoreDetailInputs({});
+      if (hasDetails || state.pendingResultQuery || state.queuedDetailFilters || state.searchingManual) {
+        runDetailSearch(withoutDetails(state.lastFilters));
       } else renderResults();
     }
 
@@ -6290,10 +6388,9 @@
         button.addEventListener('click', onClick);
         chips.push(button);
       };
-      for (const key of RESULT_FILTER_KEYS) {
-        const field = key + 'Filter';
+      for (const [field, label] of Object.entries(DETAIL_FIELDS)) {
         const value = state.lastFilters?.[field];
-        if (value) chip(RESULT_DEFINITIONS[key].label + ' · ' + value, () => applyResultFilters({ [field]: '' }), true);
+        if (value) chip(label + ' · ' + value, () => applyResultFilters({ [field]: '' }), true);
       }
       state.sortRules.forEach(({ key, direction }, i) => {
         const column = COLUMNS.find(c => c.key === key);
@@ -6657,6 +6754,10 @@
         if (state.conflictedDrafts.size) return;
         if (hasActiveUserInput() || state.searching) {
           scheduleResultReconciliation(350);
+          return;
+        }
+        if (state.queuedDetailFilters) {
+          runDetailSearch(state.queuedDetailFilters);
           return;
         }
         performSearch({ silent: true, manual: false });
@@ -7410,7 +7511,9 @@
       [elements.detailToggle, elements.mobileDetailButton].forEach(button => button.setAttribute('aria-expanded', String(willOpen)));
       requestAnimationFrame(updateStickySearchMetrics);
       if (EDITION === 'mobile' && willOpen) {
-        setTimeout(() => elements.detailFilters.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+        requestAnimationFrame(() => {
+          if (!elements.detailFilters.hidden) elements.detailFilters.scrollIntoView({ behavior: 'instant', block: 'start' });
+        });
       }
     }
 
@@ -7422,6 +7525,7 @@
       }
       state.pendingManualSearch = false;
       state.pendingResultQuery = null;
+      state.queuedDetailFilters = null;
       if (state.searchController) state.searchController.abort();
       setSearchBusy(false);
       elements.searchForm.reset();
@@ -8277,14 +8381,13 @@
 
     function configureSortControls() {
       if (EDITION === 'mobile') elements.mobileSortbar.append(elements.resultCriteria);
-      for (const key of RESULT_FILTER_KEYS) {
-        const select = $(key + 'Filter');
-        resultFilterOptions(select, key);
-        select.addEventListener('change', syncResultFilterInputs);
-      }
-      elements.unenteredOnly.addEventListener('change', () => {
-        $('finalResultFilter').value = elements.unenteredOnly.checked ? '미입력' : '';
+      for (const key of RESULT_FILTER_KEYS) resultFilterOptions($(key + 'Filter'), key);
+      elements.detailFilters.addEventListener('change', event => {
+        if (event.target === elements.unenteredOnly) {
+          $('finalResultFilter').value = elements.unenteredOnly.checked ? '미입력' : '';
+        }
         syncResultFilterInputs();
+        runDetailSearch(collectFilters());
       });
       elements.filterReset.addEventListener('click', clearResultCriteria);
       COLUMNS.forEach(column => elements.mobileSortSelect.append(makeOption(column.key, column.label)));
@@ -8459,10 +8562,7 @@
     }
 
     function demoResultRows(filters = {}) {
-      return window.__demoRows.filter(row => RESULT_FILTER_KEYS.every(key => {
-        const expected = filters[key + 'Filter'];
-        return !expected || (sortValue(row, key) || '미입력') === expected;
-      }));
+      return window.__demoRows.filter(row => matchesDetailOptions(row, filters));
     }
 
     function demoApi(action, payload) {

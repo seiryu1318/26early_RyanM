@@ -1411,11 +1411,6 @@
     }
     body.mobile-edition #mobileSortbar { scroll-margin-bottom: calc(85px + env(safe-area-inset-bottom)); }
     @media (min-width: 600px) and (max-height: 520px) {
-      body.mobile-edition #mobileSortbar:has(.result-criteria:not([hidden])) {
-        grid-template-columns: minmax(125px, 1fr) auto minmax(0, 2fr);
-        align-items: center;
-      }
-      body.mobile-edition #mobileSortbar .result-criteria { grid-column: 3; }
       body.mobile-edition #detailFilters { padding-block: 6px; gap: 5px 8px; }
       body.mobile-edition #detailFilters :is(select, .unentered-toggle) { height: 36px; }
       body.mobile-edition #detailFilters .select-wrap::after { bottom: 14px; }
@@ -1428,24 +1423,51 @@
     .criteria-chip::after { content: "×"; color: #a66782; font-size: 13px; line-height: 1; }
     .result-criteria button:is(:hover,:focus-visible) { background: #f7ccdf; color: var(--pink-900); }
     .result-criteria .button-icon { width: 14px; height: 14px; }
-    body.mobile-edition #mobileSortbar { grid-template-columns: minmax(0,1fr) auto; }
-    body.mobile-edition .result-criteria { grid-column: 1 / -1; padding-top: 0; gap: 5px; }
-    body.mobile-edition #mobileSortbar .result-criteria button { min-height: 32px; width: auto; }
-    body.mobile-edition #mobileSortbar .filter-reset { padding-inline: 4px; }
-    body.mobile-edition #mobileSortbar .result-criteria { min-width: 0; width: 100%; }
-    body.mobile-edition .criteria-chip { flex-shrink: 0; padding: 4px 6px; gap: 3px; }
-    body.mobile-edition .criteria-list { flex-wrap: wrap; max-height: 72px; gap: 3px; overflow-y: auto; }
-    body.mobile-edition .result-criteria { align-items: flex-start; }
-    body.mobile-edition .criteria-count { min-height: 36px; }
-    body.mobile-edition .result-criteria .filter-reset { margin-top: 2px; }
     .result-criteria .criteria-chip, .result-criteria .filter-reset { flex: none; }
-    @media (max-width: 460px) {
-      body.mobile-edition .criteria-list { max-height: 74px; }
-      body.mobile-edition .criteria-chip { font-size: 11.5px; }
+    body.mobile-edition #mobileSortbar { grid-template-columns: minmax(0,1fr) auto; }
+    body.mobile-edition #mobileSortbar:has(.result-criteria:not([hidden])) {
+      grid-template-columns: minmax(0,1fr) auto auto;
     }
-    @media (max-height: 520px) {
-      body.mobile-edition .criteria-list { max-height: 36px; flex-wrap: nowrap; }
+    body.mobile-edition #mobileSortbar .result-criteria { gap: 6px; padding: 0; }
+    body.mobile-edition #mobileSortbar .result-criteria button {
+      justify-content: center;
+      height: 100%;
+      border: 0;
+      border-radius: 11px;
+      padding: 0 6px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      background: rgba(255,244,249,.82);
     }
+    body.mobile-edition #mobileSortbar .result-criteria .criteria-count {
+      width: auto;
+      min-width: 46px;
+      font-size: 13px;
+      background: #fbe0ed;
+    }
+    body.mobile-edition #mobileSortbar .result-criteria .button-icon { width: 17px; height: 17px; }
+    body.mobile-edition #mobileSortbar .result-criteria button:is(:active,:focus-visible),
+    body.mobile-edition #mobileSortbar #criteriaCount[aria-expanded="true"] {
+      background: var(--pink-800);
+      color: white;
+    }
+    body.mobile-edition #mobileSortbar .criteria-list {
+      grid-column: 1 / -1;
+      flex-wrap: wrap;
+      max-height: 120px;
+      max-height: clamp(76px,18dvh,152px);
+      overflow-y: auto;
+      padding: 0;
+      gap: 4px;
+    }
+    body.mobile-edition #mobileSortbar .criteria-chip {
+      width: auto;
+      min-height: 36px;
+      gap: 4px;
+      padding: 4px 8px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.mobile-edition #mobileSortbar .criteria-chip:is(:active,:focus-visible) { background: #f7ccdf; }
     .result-table td {
       max-width: none;
       padding: 8px 4px;
@@ -6398,10 +6420,18 @@
       });
       const signature = JSON.stringify(chips.map(button => button.title));
       if (list.dataset.signature !== signature) {
+        const restoreFocus = EDITION === 'mobile' && elements.resultCriteria.contains(list.ownerDocument.activeElement);
+        const chipFocus = EDITION === 'mobile' && list.contains(list.ownerDocument.activeElement);
         list.dataset.signature = signature;
         list.replaceChildren(...chips);
         elements.criteriaCount.replaceChildren(makeSvgIcon(FILTER_ICON), String(chips.length));
         elements.resultCriteria.hidden = chips.length === 0;
+        if (EDITION === 'mobile') {
+          setMobileCriteriaOpen(!list.hidden);
+          if (chipFocus || (restoreFocus && !chips.length)) {
+            (chips.length ? elements.criteriaCount : elements.mobileSortSelect).focus({ preventScroll: true });
+          }
+        }
         if (chips.length) {
           list.scrollTop = 0;
           list.scrollLeft = state.sortRules.length > 1 && !chips.some(chip => chip.classList.contains('is-value')) ? list.scrollWidth : 0;
@@ -8379,8 +8409,38 @@
       }
     }
 
+    function setMobileCriteriaOpen(open) {
+      const { criteriaCount, criteriaList } = elements;
+      const count = criteriaList.childElementCount;
+      const expanded = open && count > 0;
+      criteriaList.hidden = !expanded;
+      criteriaCount.setAttribute('aria-expanded', String(expanded));
+      criteriaCount.title = '적용된 정렬 및 필터 ' + count + '개 ' + (expanded ? '접기' : '펼치기');
+      criteriaCount.setAttribute('aria-label', criteriaCount.title);
+    }
+
+    function setupMobileCriteria() {
+      const { mobileSortbar, resultCriteria, criteriaList, filterReset } = elements;
+      const toggle = makeElement('button', '', 'criteria-count');
+      toggle.id = 'criteriaCount';
+      toggle.type = 'button';
+      toggle.setAttribute('aria-controls', criteriaList.id);
+      elements.criteriaCount.replaceWith(toggle);
+      elements.criteriaCount = toggle;
+      filterReset.setAttribute('aria-label', '필터 초기화');
+      filterReset.replaceChildren(filterReset.querySelector('svg'));
+      mobileSortbar.append(resultCriteria, criteriaList);
+      setMobileCriteriaOpen(false);
+      toggle.addEventListener('click', () => setMobileCriteriaOpen(criteriaList.hidden));
+      mobileSortbar.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || criteriaList.hidden || event.target === elements.mobileSortSelect) return;
+        setMobileCriteriaOpen(false);
+        toggle.focus({ preventScroll: true });
+      });
+    }
+
     function configureSortControls() {
-      if (EDITION === 'mobile') elements.mobileSortbar.append(elements.resultCriteria);
+      if (EDITION === 'mobile') setupMobileCriteria();
       for (const key of RESULT_FILTER_KEYS) resultFilterOptions($(key + 'Filter'), key);
       elements.detailFilters.addEventListener('change', event => {
         if (event.target === elements.unenteredOnly) {
